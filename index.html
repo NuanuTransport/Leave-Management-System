@@ -326,6 +326,24 @@
     }
     .notice button { margin-left: auto; flex: none; }
 
+    /* ---------- Jadwal saya ---------- */
+    .sched-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .sched-nav .btn { font-size: 24px; line-height: 1; min-width: 44px; }
+    .sched-nav .btn:disabled { visibility: hidden; }
+    .sched-today { background: var(--fern-soft); color: var(--canopy); border-radius: 10px; padding: 10px 12px; font-weight: 600; margin-bottom: 10px; font-size: 14px; }
+    .sched-list { display: grid; gap: 4px; }
+    .sched-row { display: grid; grid-template-columns: 54px 64px 1fr; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 8px; font-size: 14px; }
+    .sched-row:nth-child(odd) { background: #F6F8F5; }
+    .sched-row.today { outline: 2px solid var(--canopy); background: var(--fern-soft); }
+    .sched-date { color: var(--muted); font-size: 13px; }
+    .sched-date b { color: var(--ink, #1E2B22); font-size: 15px; margin-right: 4px; }
+    .sched-row.weekend .sched-date { color: #B42318; }
+    .sched-code { font-weight: 800; text-align: center; border-radius: 6px; padding: 3px 0; background: #fff; border: 1px solid #E4E9E2; }
+    .sched-row.k-off .sched-code { background: #1E2B22; color: #fff; border-color: #1E2B22; }
+    .sched-row.k-leave .sched-code { background: #FFF3C4; border-color: #F0D875; }
+    .sched-row.k-empty .sched-code { color: var(--muted); }
+    .sched-info { color: var(--muted); font-size: 13px; }
+
     /* ---------- Actions ---------- */
     .section-title {
       margin: 26px 0 10px;
@@ -744,6 +762,17 @@
             <span class="action-text"><strong>Pindah shift</strong><span>Ganti shift atau pindah hari libur kamu sendiri</span></span>
             <span class="action-arrow" aria-hidden="true">›</span>
           </button>
+        </div>
+
+        <h3 class="section-title">Jadwal saya</h3>
+        <div class="card sched-card">
+          <div class="sched-nav">
+            <button class="btn btn-ghost" type="button" id="schedPrev" aria-label="Bulan sebelumnya">‹</button>
+            <strong id="schedLabel">–</strong>
+            <button class="btn btn-ghost" type="button" id="schedNext" aria-label="Bulan berikutnya">›</button>
+          </div>
+          <div id="schedToday" class="sched-today" hidden></div>
+          <div id="schedBody"><div class="loading">Memuat…</div></div>
         </div>
       </div>
     </section>
@@ -1419,6 +1448,7 @@
         loadBalance();
         loadFeatureData();
         loadCTBalance();
+        loadSchedule(0);
       }).catch(function (err) {
         showMsg($('searchMsg'), 'error', err.message);
         forget();
@@ -2306,6 +2336,41 @@
       out.sort(function (a, b) { return String(b.key || '').localeCompare(String(a.key || '')); });
       $('historyList').innerHTML = '<div class="hist-list">' + out.map(function (o) { return o.html; }).join('') + '</div>';
     }
+
+    // ---------- Jadwal saya ----------
+    let schedOffset = 0;
+    function loadSchedule(offset) {
+      if (!current) return;
+      schedOffset = offset;
+      const forId = current.id;
+      $('schedLabel').textContent = '…';
+      $('schedPrev').disabled = true; $('schedNext').disabled = true;
+      $('schedToday').hidden = true;
+      $('schedBody').innerHTML = '<div class="loading">Memuat…</div>';
+      api('getMySchedule', forId, offset).then(function (r) {
+        if (!current || current.id !== forId) return;
+        $('schedLabel').textContent = r.label;
+        $('schedPrev').disabled = !r.hasPrev;
+        $('schedNext').disabled = !r.hasNext;
+        if (!r.found) { $('schedBody').innerHTML = '<p class="item-note">' + esc(r.message || 'Jadwal belum tersedia.') + '</p>'; return; }
+        const t = r.days.filter(function (d) { return d.today; })[0];
+        if (t) {
+          $('schedToday').hidden = false;
+          $('schedToday').textContent = 'Hari ini: ' + (t.code || '-') + (t.info ? ' · ' + t.info : '');
+        }
+        $('schedBody').innerHTML = '<div class="sched-list">' + r.days.map(function (d) {
+          return '<div class="sched-row k-' + d.kind + (d.today ? ' today' : '') + (d.weekend ? ' weekend' : '') + '"' + (d.today ? ' id="schedTodayRow"' : '') + '>' +
+            '<span class="sched-date"><b>' + d.day + '</b>' + esc(d.dow) + '</span>' +
+            '<span class="sched-code">' + esc(d.code || '–') + '</span>' +
+            '<span class="sched-info">' + esc(d.info) + '</span></div>';
+        }).join('') + '</div>';
+      }).catch(function (err) {
+        $('schedLabel').textContent = 'Jadwal';
+        $('schedBody').innerHTML = '<p class="item-note">' + esc(err.message) + '</p>';
+      });
+    }
+    $('schedPrev').addEventListener('click', function () { loadSchedule(schedOffset - 1); });
+    $('schedNext').addEventListener('click', function () { loadSchedule(schedOffset + 1); });
 
     // ---------- Approval (manager/SPV) ----------
     const APPR_KEY = 'nuanu_leave_approver';

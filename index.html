@@ -1453,10 +1453,19 @@
         return Promise.reject(new Error('API_URL tidak valid: harus diawali https://script.google.com/macros/s/ dan berakhiran /exec, tanpa spasi. Sekarang: ' + url));
       }
 
-      return fetch(url, {
+      return new Promise(function (resolve, reject) {
+        apiQueue.push({ fn: fn, args: args, token: sessionToken, resolve: resolve, reject: reject });
+        if (!apiTimer) apiTimer = setTimeout(flushApi, 15);
+      });
+    }
+
+    // Panggilan yang terjadi bersamaan digabung jadi 1 request (server cukup "bangun" sekali -> jauh lebih cepat).
+    let apiQueue = [], apiTimer = null;
+    function postApi(payload) {
+      return fetch(String(API_URL).trim(), {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ fn: fn, args: args, token: sessionToken })
+        body: JSON.stringify(payload)
       })
         .catch(function () {
           throw new Error('Tidak bisa terhubung ke server. Biasanya karena deployment Apps Script belum "Who has access: Anyone", atau internet terputus.');
@@ -1479,18 +1488,52 @@
               throw new Error('Jawaban server tidak dikenali (status ' + r.status + '): ' + plain.slice(0, 160));
             }
           });
-        })
-        .then(function (res) {
-          if (!res.ok) {
-            const m = String(res.error || 'Terjadi kesalahan di server.');
-            if (m.indexOf('SESSION_EXPIRED') === 0) {
-              setTimeout(function () { onSessionExpired(); }, 0);
-              throw new Error(m.replace(/^SESSION_EXPIRED:\s*/, ''));
-            }
-            throw new Error(m);
-          }
-          return res.result;
         });
+    }
+    function settleApi(item, res) {
+      if (!res || !res.ok) {
+        const m = String((res && res.error) || 'Terjadi kesalahan di server.');
+        if (m.indexOf('SESSION_EXPIRED') === 0) {
+          setTimeout(function () { onSessionExpired(); }, 0);
+          item.reject(new Error(m.replace(/^SESSION_EXPIRED:\s*/, '')));
+          return;
+        }
+        item.reject(new Error(m));
+        return;
+      }
+      item.resolve(res.result);
+    }
+    function sendSingle(item) {
+      postApi({ fn: item.fn, args: item.args, token: item.token })
+        .then(function (res) { settleApi(item, res); }, function (err) { item.reject(err); });
+    }
+    function flushApi() {
+      const items = apiQueue.splice(0, apiQueue.length);
+      apiTimer = null;
+      if (!items.length) return;
+      if (items.length === 1) { sendSingle(items[0]); return; }
+      for (let i = 0; i < items.length; i += 12) {
+        const group = items.slice(i, i + 12);
+        postApi({ fn: '__batch', token: group[0].token, calls: group.map(function (c) { return { fn: c.fn, args: c.args, token: c.token }; }) })
+          .then(function (res) {
+            // Server lama (belum deploy versi baru) belum kenal __batch: kirim satu per satu.
+            if (!res.ok && /__batch/.test(String(res.error || ''))) { group.forEach(sendSingle); return; }
+            if (!res.ok || !Array.isArray(res.result)) { group.forEach(function (c) { settleApi(c, res); }); return; }
+            group.forEach(function (c, k) { settleApi(c, res.result[k]); });
+          }, function (err) { group.forEach(function (c) { c.reject(err); }); });
+      }
+    }
+
+    // Simpan data terakhir di perangkat ini supaya halaman langsung tampil, lalu diperbarui dari server.
+    const LS_PREFIX = 'nuanu_leave_c_';
+    function lsGet(k) { try { const v = localStorage.getItem(LS_PREFIX + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(LS_PREFIX + k, JSON.stringify(v)); } catch (e) {} }
+    function lsClearEmployee(id) {
+      try {
+        Object.keys(localStorage).forEach(function (k) {
+          if (k.indexOf(LS_PREFIX) === 0 && k.indexOf('|' + id) !== -1) localStorage.removeItem(k);
+        });
+      } catch (e) {}
     }
 
     // ---------- Util ----------
@@ -1717,9 +1760,13 @@
     let employeesError = '';
     function loadEmployees() {
       employeesError = '';
+      const cached = lsGet('employees');
+      if (cached && cached.length && !employees.length) employees = cached;
       return api('getActiveEmployees').then(function (list) {
         employees = list || [];
+        lsSet('employees', employees);
       }).catch(function (err) {
+        if (employees.length) return; // pakai daftar tersimpan
         employeesError = err.message;
         showMsg($('searchMsg'), 'error', err.message);
       });
@@ -1727,10 +1774,8 @@
 
     function selectEmployee(id) {
       clearMsg($('searchMsg'));
-      showMsg($('searchMsg'), 'info', 'Mengambil data karyawan…');
-      return api('getEmployee', id).then(function (emp) {
-        if (!emp) throw new Error('ID karyawan tidak ditemukan.');
-        if (String(emp.status || '').toLowerCase() !== 'active') throw new Error('Karyawan ini tidak berstatus Active.');
+      const cached = lsGet('emp|' + id);
+      function open(emp) {
         current = { id: String(emp.id), name: emp.name, position: emp.position, department: emp.department, roles: emp.roles || ['staff'] };
         remember(current.id);
         leaveHistory = null;
@@ -1745,9 +1790,39 @@
         teamCache = {};
         loadTeam(0, false);
         startRoleSession();
+      }
+      // Semua panggilan di bawah dikirim bersamaan dalam 1 request.
+      const verify = api('getEmployee', id);
+      if (cached && String(cached.status || '').toLowerCase() === 'active') open(cached);
+      else showMsg($('searchMsg'), 'info', 'Mengambil data karyawan…');
+      return verify.then(function (emp) {
+        if (!emp) throw new Error('ID karyawan tidak ditemukan.');
+        if (String(emp.status || '').toLowerCase() !== 'active') throw new Error('Karyawan ini tidak berstatus Active.');
+        lsSet('emp|' + id, emp);
+        if (!current || current.id !== String(emp.id)) { open(emp); return; }
+        const changed = current.name !== emp.name || current.position !== emp.position ||
+          JSON.stringify(current.roles) !== JSON.stringify(emp.roles || ['staff']);
+        if (changed) {
+          current.name = emp.name; current.position = emp.position; current.department = emp.department; current.roles = emp.roles || ['staff'];
+          renderEmployee();
+          startRoleSession();
+        }
       }).catch(function (err) {
+        lsSet('emp|' + id, null);
+        if (current && current.id === String(id)) logout();
         showMsg($('searchMsg'), 'error', err.message);
         forget();
+      });
+    }
+
+    // Tampilkan data tersimpan dulu (instan), lalu perbarui dengan data terbaru dari server.
+    function swrApi(key, fn, args, render) {
+      const c = lsGet(key);
+      if (c) { try { render(c, true); } catch (e) {} }
+      return api.apply(null, [fn].concat(args)).then(function (v) {
+        lsSet(key, v);
+        render(v, false);
+        return v;
       });
     }
 
@@ -1778,7 +1853,7 @@
       ['bAL', 'bDP', 'bCO', 'bEO'].forEach(function (id) { $(id).innerHTML = '…'; });
       $('balTable').innerHTML = '';
       $('balNote').textContent = '';
-      api('getLeaveBalance', current.id).then(function (b) {
+      swrApi('bal|' + current.id, 'getLeaveBalance', [current.id], function (b) {
         b = b || {};
         const unit = '<small>hr</small>';
         $('bAL').innerHTML = b.alConfigured ? esc(numText(b.alRemaining)) + unit : '–';
@@ -2645,7 +2720,7 @@
       $('schedPrev').disabled = true; $('schedNext').disabled = true;
       $('schedToday').hidden = true;
       $('schedBody').innerHTML = '<div class="loading">Memuat…</div>';
-      api('getMySchedule', forId, offset).then(function (r) {
+      swrApi('sch|' + forId + '|' + offset, 'getMySchedule', [forId, offset], function (r) {
         if (!current || current.id !== forId) return;
         $('schedLabel').textContent = r.label;
         $('schedPrev').disabled = !r.hasPrev;
@@ -2730,8 +2805,8 @@
         $('teamGrid').innerHTML = '<div class="loading">Memuat…</div>';
         $('teamDetail').hidden = true;
       }
-      api('getTeamCalendar', forId, offset).then(function (r) {
-        teamCache[key] = r;
+      swrApi('team|' + forId + '|' + offset, 'getTeamCalendar', [forId, offset], function (r, fromCache) {
+        if (!fromCache) teamCache[key] = r;
         done(r);
       }).catch(function (err) {
         if (offset === 0) $('todayTeam').innerHTML = '<span class="muted-sm">' + esc(err.message) + '</span>';

@@ -2568,11 +2568,13 @@
       if (a) {
         const box = a.closest('.item-actions');
         const id = a.dataset.askcancel;
+        const direct = cancelDirect(id);
         box.innerHTML =
+          (direct ? '<p class="item-note">Pembatalan langsung berlaku tanpa persetujuan. Saldo dan jadwal dikembalikan seperti semula.</p>' : '') +
           '<label for="cr-' + esc(id) + '">Alasan pembatalan</label>' +
           '<textarea id="cr-' + esc(id) + '" placeholder="Contoh: acara keluarga dibatalkan"></textarea>' +
           '<div class="row-btns">' +
-          '<button class="btn btn-ok" type="button" data-sendcancel="' + esc(id) + '">Kirim permintaan</button>' +
+          '<button class="btn btn-ok" type="button" data-sendcancel="' + esc(id) + '">' + (direct ? 'Batalkan sekarang' : 'Kirim permintaan') + '</button>' +
           '<button class="btn btn-ghost" type="button" data-closecancel="1">Batal</button></div>';
         box.querySelector('textarea').focus();
         return;
@@ -2587,8 +2589,16 @@
         const reason = box.querySelector('textarea').value.trim();
         if (!reason) { toast('Tulis alasan pembatalan.'); return; }
         busy(s, true, 'Mengirim…');
-        api('requestCancellation', current.id, s.dataset.sendcancel, reason).then(function () {
-          afterCancelChange('Permintaan pembatalan terkirim. Menunggu persetujuan manager/SPV.');
+        api('requestCancellation', current.id, s.dataset.sendcancel, reason).then(function (res) {
+          if (res && res.cancelled) {
+            afterCancelChange('Pengajuan dibatalkan. ' + (res.summary || 'Saldo dan jadwal sudah dikembalikan.'));
+            loadBalance();
+            loadSchedule(0);
+            teamCache = {};
+            loadTeam(0, false);
+          } else {
+            afterCancelChange('Permintaan pembatalan terkirim. Menunggu persetujuan manager/SPV.');
+          }
         }).catch(function (err) {
           busy(s, false);
           toast(err.message);
@@ -2639,10 +2649,13 @@
       if (done) {
         return '<div class="item-actions" data-id="' + esc(id) + '">' +
           (c === 'REJECTED' ? '<p class="item-note">Permintaan pembatalan sebelumnya ditolak.</p>' : '') +
-          '<button class="btn btn-line" type="button" data-askcancel="' + esc(id) + '">Minta pembatalan</button></div>';
+          '<button class="btn btn-line" type="button" data-askcancel="' + esc(id) + '">' + (cancelDirect(id) ? 'Batalkan pengajuan' : 'Minta pembatalan') + '</button></div>';
       }
       return '';
     }
+
+    // Cuti & sakit (ID REQ-) dibatalkan langsung tanpa approval (sesuai CANCEL_WITHOUT_APPROVAL_KINDS di Code.gs).
+    function cancelDirect(id) { return /^REQ-/i.test(String(id || '')); }
 
     function shownStatus(status, cancelRequest) {
       const s = String(status).toUpperCase();

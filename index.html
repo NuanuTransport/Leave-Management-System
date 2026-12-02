@@ -2639,6 +2639,10 @@
           '<button class="btn btn-line" type="button" data-withdraw="' + esc(id) + '">Tarik pengajuan</button></div>';
       }
       const done = s === 'APPROVED' || s === 'SWAPPED';
+      if (done && c === 'PENDING' && cancelDirect(id) && !(opts.firstDate && String(opts.firstDate) <= todayIso())) {
+        return '<div class="item-actions" data-id="' + esc(id) + '"><p class="item-note">Permintaan pembatalan sebelumnya belum diproses. Sekarang pembatalan bisa langsung tanpa persetujuan.</p>' +
+          '<button class="btn btn-line" type="button" data-askcancel="' + esc(id) + '">Batalkan pengajuan</button></div>';
+      }
       if (done && c === 'PENDING') {
         return '<div class="item-actions"><p class="item-note">Permintaan pembatalan sudah dikirim dan menunggu persetujuan manager/SPV.</p></div>';
       }

@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Cuti &amp; Izin Karyawan</title>
   <meta name="theme-color" content="#1E3A2F">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cuti & Izin">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -768,6 +775,12 @@
     .duty-team h3 { margin: 0 0 4px; font-size: 16px; display: flex; justify-content: space-between; align-items: baseline; }
     .duty-team h3 small { font-size: 12px; color: var(--muted); font-weight: 700; }
     .duty-sec { margin-top: 10px; }
+    .hol-tag { display: inline-block; margin-top: 2px; font-size: 12px; font-weight: 700; color: #B42318; }
+    .sched-info .hol-tag { display: block; }
+    .cal-d.hol .n { color: #B42318; }
+    .cal-d.hol { background: #FDF1EF; }
+    .roster th.hol { color: #B42318; background: #FDF1EF; }
+    .install-tip { font-size: 13px; color: var(--muted); padding: 0 16px 14px 72px; margin-top: -8px; }
   </style>
 </head>
 
@@ -993,6 +1006,12 @@
           <span class="menu-text"><strong>Dashboard</strong><span>Ringkasan cuti, lembur, dan laporan bulanan</span></span>
           <span class="action-arrow" aria-hidden="true">›</span>
         </button>
+        <button class="menu-item" type="button" id="installApp" hidden>
+          <span class="menu-ic" aria-hidden="true">📲</span>
+          <span class="menu-text"><strong>Pasang di HP</strong><span id="installSub">Tambahkan ikon aplikasi ke layar utama</span></span>
+          <span class="action-arrow" aria-hidden="true">›</span>
+        </button>
+        <div class="install-tip" id="installTip" hidden></div>
         <button class="menu-item" type="button" id="moreChange">
           <span class="menu-ic" aria-hidden="true">👤</span>
           <span class="menu-text"><strong>Ganti karyawan</strong><span>Keluar dan pilih nama lain</span></span>
@@ -2737,10 +2756,10 @@
         }
         if (offset === 0) setTodayShift(t || null, r.found ? '' : (r.message || ''));
         $('schedBody').innerHTML = '<div class="sched-list">' + r.days.map(function (d) {
-          return '<div class="sched-row k-' + d.kind + (d.today ? ' today' : '') + (d.weekend ? ' weekend' : '') + '"' + (d.today ? ' id="schedTodayRow"' : '') + '>' +
+          return '<div class="sched-row k-' + d.kind + (d.today ? ' today' : '') + (d.weekend || d.holiday ? ' weekend' : '') + '"' + (d.today ? ' id="schedTodayRow"' : '') + '>' +
             '<span class="sched-date"><b>' + d.day + '</b>' + esc(d.dow) + '</span>' +
             '<span class="sched-code">' + esc(d.code || '–') + '</span>' +
-            '<span class="sched-info">' + esc(d.info) + '</span></div>';
+            '<span class="sched-info">' + esc(d.info) + (d.holiday ? '<span class="hol-tag">' + esc(d.holiday.name) + '</span>' : '') + '</span></div>';
         }).join('') + '</div>';
       }).catch(function (err) {
         $('schedLabel').textContent = 'Jadwal';
@@ -2762,7 +2781,7 @@
     function setTodayShift(t, message) {
       if (!t) { $('todayCode').textContent = '–'; $('todayInfo').textContent = message || 'Belum ada jadwal hari ini.'; return; }
       $('todayCode').textContent = t.code || '–';
-      $('todayInfo').textContent = t.info || '';
+      $('todayInfo').innerHTML = esc(t.info || '') + (t.holiday ? '<br><span class="hol-tag">' + esc(t.holiday.type) + ': ' + esc(t.holiday.name) + '</span>' : '');
     }
     function setTodayTeam(r) {
       if (!r || !r.found || !r.todayDay) { $('todayTeam').innerHTML = '<span class="muted-sm">' + esc((r && r.message) || 'Belum ada data jadwal tim.') + '</span>'; return; }
@@ -2833,7 +2852,7 @@
         if (d.off.length) marks += '<span class="mk mk-off">' + d.off.length + '</span>';
         if (d.leave.length) marks += '<span class="mk mk-leave">' + d.leave.length + '</span>';
         if (self) marks += '<span class="mk mk-self">' + esc(self.code) + '</span>';
-        cells += '<button type="button" class="cal-d' + (d.day === r.todayDay ? ' today' : '') + '" data-day="' + d.day + '" aria-label="Tanggal ' + d.day + '">' +
+        cells += '<button type="button" class="cal-d' + (d.day === r.todayDay ? ' today' : '') + (d.holiday ? ' hol' : '') + '" data-day="' + d.day + '" aria-label="Tanggal ' + d.day + '"' + (d.holiday ? ' title="' + esc(d.holiday.name) + '"' : '') + '>' +
           '<span class="n">' + d.day + '</span><span class="marks">' + marks + '</span></button>';
       });
       $('teamGrid').innerHTML = '<div class="cal">' + head + cells + '</div>';
@@ -2856,6 +2875,7 @@
       }).join('');
       $('teamDetail').hidden = false;
       $('teamDetail').innerHTML = '<h3>' + esc(d.dow) + ', ' + d.day + ' ' + esc(r.label) + '</h3>' +
+        (d.holiday ? '<p class="hol-tag" style="margin:0 0 10px">' + esc(d.holiday.type) + ': ' + esc(d.holiday.name) + '</p>' : '') +
         '<div class="row"><div class="today-label">Masuk kerja per shift</div>' + (work || '<span class="muted-sm">-</span>') + '</div>' +
         '<div class="row"><div class="today-label">Cuti / izin (' + d.leave.length + ')</div><div class="today-people">' +
           (d.leave.length ? d.leave.map(function (p) { return personChip(p, 'leave'); }).join('') : '<span class="muted-sm">Tidak ada</span>') + '</div></div>' +
@@ -2889,7 +2909,7 @@
     function renderTeamTable(r) {
       if (!r.roster || !r.roster.length) { $('teamTable').innerHTML = '<p class="item-note" style="padding:10px">Belum ada anggota tim di jadwal ini.</p>'; return; }
       let head = '<tr><th class="nm">Nama</th>' + r.days.map(function (d) {
-        return '<th class="' + (d.day === r.todayDay ? 'today' : '') + '">' + d.day + '<small>' + esc(d.dow) + '</small></th>';
+        return '<th class="' + (d.day === r.todayDay ? 'today' : '') + (d.holiday ? ' hol' : '') + '"' + (d.holiday ? ' title="' + esc(d.holiday.name) + '"' : '') + '>' + d.day + '<small>' + esc(d.holiday ? 'Libur' : d.dow) + '</small></th>';
       }).join('') + '</tr>';
       const body = r.roster.map(function (m) {
         return '<tr class="' + (m.self ? 'me' : '') + '"><td class="nm" title="' + esc(m.name) + '">' + esc(m.self ? 'Kamu' : m.name) + '</td>' +
@@ -2946,6 +2966,7 @@
       adminApi('adminDailyRoster', date).then(function (r) {
         if ($('dutyDate').value && $('dutyDate').value !== date) return;
         $('dutyLabel').textContent = r.label + (date === todayIso() ? ' (hari ini)' : '');
+        if (r.holiday) $('dutyLabel').insertAdjacentHTML('beforeend', '<div class="hol-tag">' + esc(r.holiday.type) + ': ' + esc(r.holiday.name) + '</div>');
         if (!r.found) { $('dutyTeams').innerHTML = ''; showMsg($('dutyMsg'), 'info', r.message || 'Jadwal belum tersedia.'); return; }
         const t = r.totals;
         $('dutyStats').innerHTML = '<div class="stat"><b>' + t.work + '</b><span>On duty</span></div>' +
@@ -3119,6 +3140,36 @@
       if (k === 'balances') downloadCsv('saldo-cuti-' + todayIso() + '.csv',
         ['Employee ID', 'Nama', 'Sisa AL', 'Sisa DP', 'Sisa EO'], reportData.balances);
     });
+
+    // ---------- Pasang di HP (PWA) ----------
+    let installEvt = null;
+    const isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    }
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      installEvt = e;
+      if (!isStandalone) $('installApp').hidden = false;
+    });
+    if (!isStandalone && isIOS) $('installApp').hidden = false;
+    $('installApp').addEventListener('click', function () {
+      if (installEvt) {
+        installEvt.prompt();
+        installEvt.userChoice.then(function (c) {
+          if (c && c.outcome === 'accepted') $('installApp').hidden = true;
+          installEvt = null;
+        });
+        return;
+      }
+      const tip = $('installTip');
+      tip.hidden = !tip.hidden;
+      tip.innerHTML = isIOS
+        ? 'Di iPhone: buka di <strong>Safari</strong>, ketuk tombol <strong>Bagikan</strong> (kotak dengan panah ke atas), lalu pilih <strong>Tambah ke Layar Utama</strong>.'
+        : 'Buka menu browser (titik tiga di kanan atas), lalu pilih <strong>Instal aplikasi</strong> atau <strong>Tambahkan ke layar utama</strong>.';
+    });
+    window.addEventListener('appinstalled', function () { $('installApp').hidden = true; $('installTip').hidden = true; });
 
     // ---------- Role: Staff / Manager / Admin ----------
     function hasRole(r) { return !!(current && current.roles && current.roles.indexOf(r) !== -1); }

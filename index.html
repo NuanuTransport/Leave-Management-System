@@ -1078,6 +1078,11 @@
     <!-- ================= TAB: LAINNYA ================= -->
     <section class="panel" id="panel-more" hidden>
       <div class="menu-list">
+        <button class="menu-item" type="button" id="inboxOpen" data-goto="inbox" hidden>
+          <span class="menu-ic" aria-hidden="true">🔔</span>
+          <span class="menu-text"><strong>Kotak masuk</strong><span>Pengumuman dan kabar pengajuan Anda</span></span>
+          <span class="action-arrow" aria-hidden="true">›</span>
+        </button>
         <button class="menu-item" type="button" id="apprOpen">
           <span class="menu-ic" aria-hidden="true">✔</span>
           <span class="menu-text"><strong>Approval</strong><span>Setujui atau tolak pengajuan (manager/SPV)</span></span>
@@ -1571,7 +1576,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-14.4';
+    const APP_VERSION = '2026-12-14.6';
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
     // ==================================================
@@ -1934,7 +1939,7 @@
         loadFeatureData();
         loadCTBalance();
         loadSchedule(0);
-        loadInbox();
+        setTimeout(loadInbox, 1500); // terpisah dari panggilan utama supaya saldo & jadwal tidak ikut menunggu
         teamCache = {};
         loadTeam(0, false);
         startRoleSession();
@@ -3495,7 +3500,15 @@
         setBell($('panel-inbox').hidden ? r.unread : 0);
         renderHomeAnn();
         if (!$('panel-inbox').hidden) renderInbox();
-      }).catch(function () {});
+      }).catch(function (err) {
+        if (!current || current.id !== forId) return;
+        const m = String(err && err.message || err);
+        const msg = /tidak diizinkan|getInbox/i.test(m)
+          ? 'Server belum diperbarui. Admin perlu menempel Code.gs terbaru lalu Deploy > Manage deployments > New version.'
+          : 'Kotak masuk belum bisa dimuat: ' + m;
+        if (!inbox) $('inboxBody').innerHTML = '<div class="card"><p class="item-note">' + esc(msg) + '</p></div>';
+        if (!$('panel-ann').hidden || !$('panel-inbox').hidden) toast(msg);
+      });
     }
     function openInbox() {
       if (!current) { setTab('data'); return; }
@@ -3537,7 +3550,10 @@
           return '<div class="ann-admin">' + annCardHtml(a, false) +
             '<button class="btn btn-ghost btn-danger-text" type="button" data-ann-del="' + esc(a.id) + '">Hapus</button></div>';
         }).join('') : '<div class="card"><p class="item-note">Belum ada pengumuman aktif.</p></div>';
-      }).catch(function (err) { $('annList').innerHTML = '<div class="card"><p class="item-note">' + esc(err.message) + '</p></div>'; });
+      }).catch(function (err) {
+        const m = /tidak diizinkan/i.test(err.message) ? 'Server belum diperbarui. Tempel Code.gs terbaru lalu Deploy > Manage deployments > New version.' : err.message;
+        $('annList').innerHTML = '<div class="card"><p class="item-note">' + esc(m) + '</p></div>';
+      });
     }
     $('annOpen').addEventListener('click', function () { setTab('ann'); });
     $('annSend').addEventListener('click', function () {
@@ -3573,7 +3589,7 @@
       if (window.checkAppUpdate) jobs.push(window.checkAppUpdate());
       if (current) {
         const vis = function (id) { const el = $(id); return el && !el.hidden; };
-        jobs.push(loadBalance(), loadCTBalance(), loadInbox());
+        jobs.push(loadBalance(), loadCTBalance(), new Promise(function (res) { setTimeout(function () { res(loadInbox()); }, 600); }));
         if (!vis('panel-schedule') || !$('mineCard').hidden) jobs.push(loadSchedule(schedOffset));
         else jobs.push(loadSchedule(0));
         teamCache = {};
@@ -3620,7 +3636,8 @@
       $('apprOpen').hidden = !!current && !mgr;
       $('adminOpen').hidden = !!current && !adm;
       $('dashOpen').hidden = !(mgr && !adm);
-      $('annOpen').hidden = !(mgr || adm);
+      $('annOpen').hidden = !(mgr || adm || (admin && !admin.reportOnly));
+      $('inboxOpen').hidden = !current;
       $('bellBtn').hidden = !current;
       if (!current) { inbox = null; $('homeAnn').hidden = true; setBell(0); }
       $('moreChange').hidden = !current;
@@ -3861,6 +3878,7 @@
         admin = res; saveAdmin();
         $('adminPass').value = '';
         showAdmin();
+        renderRoleUI();
       }).catch(function (err) {
         showMsg($('adminLoginMsg'), 'error', err.message);
       }).then(function () { busy(btn, false); });

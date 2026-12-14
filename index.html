@@ -838,6 +838,35 @@
     .roster-legend .dot-ok, .roster-legend .dot-late { min-width: 7px; width: 7px; height: 7px; padding: 0; border-radius: 50%; background: #2E9E5B; margin-left: 6px; }
     .roster-legend .dot-late { background: #D92D20; }
     .roster-legend .c-work { background: #fff; border: 1px solid #DDE3DA; color: var(--ink, #1E2B22); } .roster-legend .c-off { background: #1E2B22; color: #fff; } .roster-legend .c-leave { background: #FFF3C4; color: #3A2E00; }
+    .emp-search { margin: 0 0 12px; }
+    .emp-search input { width: 100%; box-sizing: border-box; padding: 13px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); font-size: 15px; box-shadow: var(--shadow); }
+    .emp-search .card { margin-top: 8px; }
+    .dir-act button { width: 34px; height: 34px; border-radius: 10px; background: var(--fern-soft); border: 0; font-size: 16px; cursor: pointer; }
+    .section-title small { font-weight: 700; color: var(--muted); font-size: 12px; }
+    .chart-card { padding: 14px 16px; }
+    .chart-seg, .off-seg { margin: 0 0 10px; }
+    .seg.chart-seg { grid-template-columns: repeat(3, 1fr); }
+    .seg.off-seg { grid-template-columns: repeat(2, 1fr); }
+    .off-seg { margin: 10px 12px; }
+    .hbar { display: grid; grid-template-columns: 120px 1fr 32px; gap: 8px; align-items: center; margin: 7px 0; font-size: 13px; }
+    .hb-l { text-transform: capitalize; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hb-t { height: 12px; background: #EEF1EC; border-radius: 6px; overflow: hidden; }
+    .hb-t i { display: block; height: 100%; background: var(--fern); border-radius: 6px; }
+    .hbar b { text-align: right; font-variant-numeric: tabular-nums; }
+    .my-bal { padding: 14px 16px; }
+    .mb-nums { display: flex; gap: 10px; margin-bottom: 12px; }
+    .mb-nums div { flex: 1; background: #F3F6F2; border-radius: 12px; padding: 8px 10px; }
+    .mb-nums b { display: block; font-size: 22px; color: var(--canopy); }
+    .mb-nums span { font-size: 12px; font-weight: 800; color: var(--muted); }
+    .mb-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .mb-acts button { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 9px 4px; font-weight: 800; font-size: 12.5px; color: var(--canopy); cursor: pointer; }
+    .up-team { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; text-transform: none; }
+    .pill.warn { background: #FFF3C4; color: #7A5B00; }
+    @media (min-width: 980px) {
+      body.wide .app { max-width: 1180px; }
+      body.wide .bottom-nav { max-width: 1180px; }
+      .dash-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+    }
     .dir-search { display: block; width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); font-size: 15px; }
     .section-title small { font-weight: 600; color: var(--muted); font-size: 12px; margin-left: 4px; }
     .card.dir-list, .card.prof-list, .card.cele-card, .card.doc-cards { padding: 4px 0; overflow: hidden; }
@@ -1905,7 +1934,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-14.16';
+    const APP_VERSION = '2026-12-14.17';
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
     // ==================================================
@@ -2119,6 +2148,7 @@
         $('panel-' + t).hidden = name !== t;
       });
       if (name === 'dash') loadDash();
+      document.body.classList.toggle('wide', name === 'dash' || (name === 'schedule' && isMgmt()));
       $('staffViewBar').hidden = !(name === 'data' && isMgmt());
       if (name === 'profile') loadProfile();
       if (name === 'dir') loadDirectory(true);
@@ -2441,6 +2471,8 @@
       $('balNote').textContent = '';
       return swrApi('bal|' + current.id, 'getLeaveBalance', [current.id], function (b) {
         b = b || {};
+        myBal = b;
+        if (!$('panel-dash').hidden && dashData) renderDash(dashData);
         const unit = '<small>hr</small>';
         $('bAL').innerHTML = b.alConfigured ? esc(numText(b.alRemaining)) + unit : '–';
         $('bDP').innerHTML = b.dpConfigured ? esc(numText(b.dpRemaining)) + unit : '–';
@@ -4324,7 +4356,7 @@
     function isMgmt() { return (sessionRole === 'manager' || sessionRole === 'admin') && !!admin && !!current; }
     $('backToDash').addEventListener('click', function () { staffView = false; setTab('data'); });
 
-    let dashData = null;
+    let dashData = null, myBal = null, compView = 'team', offView = 'today';
     function greet() { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; }
     function loadDash() {
       if (!isMgmt()) return Promise.resolve();
@@ -4339,6 +4371,17 @@
       if (action === 'approval') { if (approver) setTab('approval'); else toast('Persetujuan dilakukan oleh manager (masuk sebagai Manager).'); return; }
       if (action === 'attrep') { setTab('admin'); setAdmSeg('report'); setTimeout(function () { const b = $('attRepLoad'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300); return; }
       if (action === 'mine') { staffView = true; setTab('data'); return; }
+      if (action.indexOf('req:') === 0) {
+        staffView = true; setTab('data');
+        const btn = document.querySelector('#panel-data [data-open="' + action.slice(4) + '"]');
+        if (btn) setTimeout(function () { btn.click(); }, 50);
+        return;
+      }
+      if (action.indexOf('sched:') === 0) {
+        $('allSearch').value = action.slice(6); allTeam = 'ALL';
+        setTab('schedule'); setSegAll();
+        return;
+      }
       if (action === 'yesterday') { setTab('admin'); setAdmSeg('duty'); $('dutyDate').value = shiftDay(todayIso(), -1); loadDuty(); return; }
       setTab(action);
     }
@@ -4348,45 +4391,108 @@
       const kpi = function (n, label, act, tone) {
         return '<button type="button" class="kpi' + (tone ? ' ' + tone : '') + '" data-dash="' + act + '"><b>' + n + '</b><span>' + label + '</span></button>';
       };
+      const card = function (title, body, link) {
+        return '<div class="sec-row"><h3 class="section-title">' + title + '</h3>' + (link ? '<button class="link-btn" type="button" data-dash="' + link[0] + '">' + link[1] + ' ›</button>' : '') + '</div>' + body;
+      };
       const lateN = y.hasAttendance ? (y.late || []).length : '–';
-      let html = '<div class="dash-hero"><div><div class="dh-greet">' + greet() + ',</div><h2>' + esc(current.name) + '</h2>' +
+      const empty = function (t) { return '<p class="item-note" style="padding:14px 16px;margin:0">' + t + '</p>'; };
+
+      // ===== Kolom utama =====
+      let main = '<div class="dash-hero"><div><div class="dh-greet">' + greet() + ',</div><h2>' + esc(current.name) + '</h2>' +
         '<div class="dh-sub"><span class="role-chip">' + (isAdm ? 'Admin' : 'Manager') + '</span>' + esc(d.todayLabel || '') + (r.holiday ? ' · <b>' + esc(r.holiday.name) + '</b>' : '') + '</div></div>' +
         '<button type="button" class="dh-mine" data-dash="mine">Cuti saya ›</button></div>';
-      html += '<div class="kpi-grid">' +
+      main += '<div class="emp-search"><input type="search" id="dashSearch" placeholder="🔍  Cari karyawan (nama / posisi)" autocomplete="off" value="' + esc(dashQuery) + '"><div id="dashSearchRes"></div></div>';
+      main += '<div class="kpi-grid">' +
         kpi(r.found ? (tt.work || 0) : '–', 'Masuk hari ini', 'duty') +
         kpi(r.found ? (tt.off || 0) + (tt.leave || 0) : '–', 'Libur & cuti hari ini', 'duty') +
         kpi(p.count, 'Menunggu approval', 'approval', p.count ? 'warn' : '') +
         kpi(lateN, 'Telat / tdk lengkap kemarin', 'yesterday', y.late && y.late.length ? 'bad' : '') + '</div>';
-      // Perlu tindakan
       const act = [];
       p.items.forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="approval"><span class="act-ic warn">⏳</span><span><b>' + esc(x.type) + '</b> · ' + esc(x.name) + '<small>Menunggu persetujuan</small></span><span class="action-arrow">›</span></button>'); });
-      if (isAdm) c.items.forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="docs"><span class="act-ic bad">📑</span><span><b>Kontrak ' + (x.expired ? 'sudah berakhir' : 'berakhir ' + x.days + ' hari lagi') + '</b> · ' + esc(x.name) + '<small>' + esc(x.date) + '</small></span><span class="action-arrow">›</span></button>'); });
       (y.late || []).slice(0, 5).forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="yesterday"><span class="act-ic bad">⏰</span><span><b>' + esc(x.flag) + '</b> · ' + esc(x.name) + '<small>Kemarin · ' + esc(x.att) + '</small></span><span class="action-arrow">›</span></button>'); });
       if (y.hasAttendance && y.noData) act.push('<button type="button" class="act-row" data-dash="yesterday"><span class="act-ic warn">❔</span><span><b>' + y.noData + ' staff tanpa data absen kemarin</b><small>Cek ABSEN_KONFIRMASI_TA di Sheet</small></span><span class="action-arrow">›</span></button>');
-      html += '<h3 class="section-title">Perlu tindakan</h3><div class="card act-list">' + (act.length ? act.join('') : '<p class="item-note" style="padding:14px 16px;margin:0">Tidak ada yang perlu ditindaklanjuti. 👍</p>') + '</div>';
-      // Hari ini per tim
-      html += '<div class="sec-row"><h3 class="section-title">Hari ini per tim</h3><button class="link-btn" type="button" data-dash="duty">On duty ›</button></div>';
-      if (!r.found) html += '<div class="card"><p class="item-note">' + esc(r.message || 'Jadwal hari ini belum tersedia.') + '</p></div>';
-      else html += '<div class="card team-today">' + (r.teams || []).map(function (t) {
-        const tot = t.work + t.off + t.leave.length + t.empty || 1;
-        return '<div class="tt-row"><div class="tt-head"><b>' + esc(t.team.toLowerCase()) + '</b><span>' + t.work + ' masuk · ' + t.off + ' libur · ' + t.leave.length + ' cuti</span></div>' +
-          '<div class="tt-bar"><i class="w" style="width:' + (t.work / tot * 100) + '%"></i><i class="o" style="width:' + (t.off / tot * 100) + '%"></i><i class="l" style="width:' + (t.leave.length / tot * 100) + '%"></i></div>' +
-          '<div class="tt-shifts">' + t.shifts.map(function (sh) { return '<span>' + esc(sh.code) + ' <b>' + sh.n + '</b>' + (sh.time ? ' <em>' + esc(sh.time) + '</em>' : '') + '</span>'; }).join('') +
-          t.leave.map(function (x) { return '<span class="lv">' + esc(x.code) + ' · ' + esc(x.name) + '</span>'; }).join('') + '</div></div>';
-      }).join('') + '</div>';
-      // Cuti 7 hari ke depan
-      html += '<h3 class="section-title">Cuti 7 hari ke depan</h3><div class="card act-list">' + ((d.upcoming || []).length ? d.upcoming.map(function (u) {
-        return '<div class="up-row"><span><b>' + esc(u.name) + '</b> <span class="pill ' + (u.type === 'SL' ? 'bad' : 'ok') + '">' + esc(u.type) + '</span></span><span class="up-date">' + esc(u.range) + '</span></div>';
-      }).join('') : '<p class="item-note" style="padding:14px 16px;margin:0">Belum ada cuti yang disetujui untuk 7 hari ke depan.</p>') + '</div>';
+      main += card('Perlu tindakan', '<div class="card act-list">' + (act.length ? act.join('') : empty('Tidak ada yang perlu ditindaklanjuti. 👍')) + '</div>');
+      main += card('Hari ini per tim', !r.found ? '<div class="card"><p class="item-note">' + esc(r.message || 'Jadwal hari ini belum tersedia.') + '</p></div>' :
+        '<div class="card team-today">' + (r.teams || []).map(function (t) {
+          const tot = t.work + t.off + t.leave.length + t.empty || 1;
+          return '<div class="tt-row"><div class="tt-head"><b>' + esc(t.team.toLowerCase()) + '</b><span>' + t.work + ' masuk · ' + t.off + ' libur · ' + t.leave.length + ' cuti</span></div>' +
+            '<div class="tt-bar"><i class="w" style="width:' + (t.work / tot * 100) + '%"></i><i class="o" style="width:' + (t.off / tot * 100) + '%"></i><i class="l" style="width:' + (t.leave.length / tot * 100) + '%"></i></div>' +
+            '<div class="tt-shifts">' + t.shifts.map(function (sh) { return '<span>' + esc(sh.code) + ' <b>' + sh.n + '</b>' + (sh.time ? ' <em>' + esc(sh.time) + '</em>' : '') + '</span>'; }).join('') + '</div></div>';
+        }).join('') + '</div>', ['duty', 'On duty']);
+      // Grafik komposisi
+      const comp = d.composition;
+      if (comp) {
+        const src = compView === 'status' ? comp.status : compView === 'tenure' ? comp.tenure : comp.team;
+        const keys = Object.keys(src).filter(function (k) { return src[k] > 0 || compView !== 'team'; });
+        const max = Math.max.apply(null, keys.map(function (k) { return src[k]; }).concat([1]));
+        main += card('Komposisi karyawan <small>' + comp.total + ' aktif</small>', '<div class="card chart-card">' +
+          '<div class="seg seg-sm chart-seg"><button type="button" data-comp="team" aria-pressed="' + (compView === 'team') + '">Per tim</button><button type="button" data-comp="status" aria-pressed="' + (compView === 'status') + '">Status</button><button type="button" data-comp="tenure" aria-pressed="' + (compView === 'tenure') + '">Masa kerja</button></div>' +
+          keys.map(function (k) {
+            return '<div class="hbar"><span class="hb-l">' + esc(compView === 'team' ? k.toLowerCase() : k) + '</span><span class="hb-t"><i style="width:' + Math.max(2, src[k] / max * 100) + '%"></i></span><b>' + src[k] + '</b></div>';
+          }).join('') + (compView === 'tenure' && comp.tenure['Belum diisi'] ? '<p class="muted-sm" style="margin:8px 0 0">Isi kolom "Tanggal Masuk" (Lainnya &gt; Data &amp; kontrak staff) agar masa kerja lengkap.</p>' : '') + '</div>');
+      }
+
+      // ===== Kolom samping =====
+      let side = '';
+      const b = myBal || {};
+      side += card('Saldo cuti saya', '<div class="card my-bal"><div class="mb-nums">' +
+        '<div><b>' + (b.alConfigured ? esc(numText(b.alRemaining)) : '–') + '</b><span>AL</span></div>' +
+        '<div><b>' + (b.dpConfigured ? esc(numText(b.dpRemaining)) : '–') + '</b><span>DP</span></div>' +
+        (b.eo && b.eo.eligible ? '<div><b>' + esc(numText(b.eo.remaining)) + '</b><span>EO</span></div>' : '') + '</div>' +
+        '<div class="mb-acts"><button type="button" data-dash="req:leave">🏖️ Ajukan cuti</button><button type="button" data-dash="req:sick">🤒 Sakit</button><button type="button" data-dash="req:swap">🔁 Tukar shift</button></div></div>');
+      // Siapa yang off
+      const todayLeave = [];
+      (r.teams || []).forEach(function (t) { t.leave.forEach(function (x) { todayLeave.push({ name: x.name, type: x.code, range: 'Hari ini', team: t.team }); }); });
+      const offList = offView === 'today' ? todayLeave : (d.upcoming || []);
+      side += card('Siapa yang cuti', '<div class="card act-list"><div class="seg seg-sm off-seg"><button type="button" data-off="today" aria-pressed="' + (offView === 'today') + '">Hari ini (' + todayLeave.length + ')</button><button type="button" data-off="week" aria-pressed="' + (offView === 'week') + '">7 hari ke depan (' + (d.upcoming || []).length + ')</button></div>' +
+        (offList.length ? offList.map(function (u) {
+          return '<div class="up-row"><span><b>' + esc(u.name) + '</b> <span class="pill ' + (u.type === 'SL' ? 'bad' : 'ok') + '">' + esc(u.type) + '</span>' + (u.team ? '<small class="up-team">' + esc(u.team.toLowerCase()) + '</small>' : '') + '</span><span class="up-date">' + esc(u.range) + '</span></div>';
+        }).join('') : empty(offView === 'today' ? 'Tidak ada yang cuti hari ini.' : 'Belum ada cuti yang disetujui untuk 7 hari ke depan.')) + '</div>');
+      // Pengumuman
+      const al = d.annList || [];
+      side += card('Pengumuman', '<div class="card act-list">' + (al.length ? al.map(function (a) {
+        return '<button type="button" class="act-row" data-dash="ann"><span class="act-ic' + (a.important ? ' bad' : '') + '">📣</span><span><b>' + esc(a.title) + '</b><small>' + esc(a.timeText) + (a.target && a.target !== 'SEMUA' ? ' · ' + esc(a.target === 'ORANG' ? 'staff tertentu' : 'tim ' + a.target.toLowerCase()) : ' · semua staff') + '</small></span><span class="action-arrow">›</span></button>';
+      }).join('') : empty('Belum ada pengumuman aktif.')) + '</div>', ['ann', d.announcements > 3 ? 'Semua (' + d.announcements + ')' : 'Kirim']);
+      // Kontrak & probation
+      const cp = [];
+      c.items.forEach(function (x) { cp.push('<div class="up-row"><span><b>' + esc(x.name) + '</b><small class="up-team">Kontrak ' + (x.expired ? 'sudah berakhir' : 'berakhir') + ' ' + esc(x.date) + '</small></span><span class="pill ' + (x.expired ? 'bad' : 'warn') + '">' + (x.expired ? 'Berakhir' : x.days + ' hari') + '</span></div>'); });
+      (d.probation || []).forEach(function (x) { cp.push('<div class="up-row"><span><b>' + esc(x.name) + '</b><small class="up-team">Probation' + (x.endText ? ' s.d. ' + esc(x.endText) : ' · tanggal masuk belum diisi') + '</small></span><span class="pill ' + (x.days !== null && x.days <= 14 ? 'warn' : 'ok') + '">' + (x.days === null ? '–' : x.days < 0 ? 'Lewat' : x.days + ' hari') + '</span></div>'); });
+      side += card('Kontrak & probation <small>' + (c.count + (d.probationCount || 0)) + '</small>', '<div class="card act-list">' + (cp.length ? cp.join('') : empty('Tidak ada kontrak atau probation yang perlu dipantau.')) + '</div>', isAdm ? ['docs', 'Kelola'] : null);
       // Menu cepat
       const quick = isAdm
         ? [['duty', '🟢', 'On duty'], ['leave', '📝', 'Input cuti / DP'], ['ot', '⏱️', 'Lembur'], ['attrep', '📊', 'Rekap absen'], ['ann', '📣', 'Pengumuman'], ['docs', '📑', 'Data & kontrak']]
         : [['approval', '✔️', 'Approval'], ['duty', '🟢', 'On duty'], ['attrep', '📊', 'Rekap absen'], ['report', '📈', 'Laporan'], ['ann', '📣', 'Pengumuman'], ['dir', '👥', 'Direktori']];
-      html += '<h3 class="section-title">Menu cepat</h3><div class="quick-grid">' + quick.map(function (q) {
+      side += card('Menu cepat', '<div class="quick-grid">' + quick.map(function (q) {
         return '<button type="button" class="quick" data-dash="' + q[0] + '"><span>' + q[1] + '</span>' + esc(q[2]) + (q[0] === 'approval' && p.count ? '<b class="qb">' + p.count + '</b>' : '') + '</button>';
-      }).join('') + '</div>';
-      $('dashBody').innerHTML = html;
+      }).join('') + '</div>');
+
+      $('dashBody').innerHTML = '<div class="dash-grid"><div class="dash-main">' + main + '</div><div class="dash-side">' + side + '</div></div>';
+      renderDashSearch();
     }
+
+    // Cari karyawan (seperti Search Employee di Talenta)
+    let dashQuery = '';
+    function renderDashSearch() {
+      const box = $('dashSearchRes');
+      if (!box) return;
+      const q = dashQuery.trim().toLowerCase();
+      if (!q) { box.innerHTML = ''; return; }
+      if (!dirData) { box.innerHTML = '<div class="card"><p class="item-note">Memuat data karyawan…</p></div>'; loadDirectory(false).then(renderDashSearch); return; }
+      const list = (dirData.people || []).filter(function (p) { return (p.name + ' ' + p.position + ' ' + p.team + ' ' + p.id).toLowerCase().indexOf(q) !== -1; }).slice(0, 6);
+      box.innerHTML = '<div class="card dir-list">' + (list.length ? list.map(function (p) {
+        const wa = waLink(p.phone);
+        return '<div class="dir-row"><span class="av">' + esc(initials(p.name)) + '</span><span class="dir-text"><b>' + esc(p.name) + '</b><span>' + esc(p.position || '-') + ' · tim ' + esc(String(p.team).toLowerCase()) + '</span>' +
+          '<small>' + [p.since ? 'Sejak ' + esc(p.since) : '', p.birthday ? '🎂 ' + esc(p.birthday) : ''].filter(Boolean).join(' · ') + '</small></span>' +
+          '<span class="dir-act"><button type="button" data-dash="sched:' + esc(p.name) + '" aria-label="Lihat jadwal">📅</button>' +
+          (p.phone ? '<a href="tel:' + esc(String(p.phone).replace(/[^0-9+]/g, '')) + '" aria-label="Telepon">📞</a>' : '') +
+          (wa ? '<a href="' + esc(wa) + '" target="_blank" rel="noopener" aria-label="WhatsApp">💬</a>' : '') + '</span></div>';
+      }).join('') : '<p class="item-note" style="padding:12px 16px;margin:0">Tidak ada karyawan yang cocok.</p>') + '</div>';
+    }
+    $('dashBody').addEventListener('input', function (e) { if (e.target.id === 'dashSearch') { dashQuery = e.target.value; renderDashSearch(); } });
+    $('dashBody').addEventListener('click', function (e) {
+      const cb = e.target.closest('[data-comp]'); if (cb) { compView = cb.getAttribute('data-comp'); renderDash(dashData); return; }
+      const ob = e.target.closest('[data-off]'); if (ob) { offView = ob.getAttribute('data-off'); renderDash(dashData); }
+    });
     $('dashBody').addEventListener('click', function (e) { const b = e.target.closest('[data-dash]'); if (b) dashGo(b.getAttribute('data-dash')); });
 
     // ---------- Jadwal semua staff (admin / manager) ----------

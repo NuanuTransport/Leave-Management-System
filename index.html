@@ -1144,7 +1144,7 @@
         </button>
         <button class="menu-item" type="button" id="profOpen" data-goto="profile" hidden>
           <span class="menu-ic" aria-hidden="true">🪪</span>
-          <span class="menu-text"><strong>Profil saya</strong><span>Data diri, SIM, kontrak &amp; masa kerja</span></span>
+          <span class="menu-text"><strong>Profil saya</strong><span>Data diri, kontrak &amp; masa kerja</span></span>
           <span class="action-arrow" aria-hidden="true">›</span>
         </button>
         <button class="menu-item" type="button" id="dirOpen" data-goto="dir" hidden>
@@ -1154,7 +1154,7 @@
         </button>
         <button class="menu-item" type="button" id="docsOpen" data-goto="docs" hidden>
           <span class="menu-ic" aria-hidden="true">📑</span>
-          <span class="menu-text"><strong>Dokumen staff</strong><span>SIM &amp; kontrak yang akan habis, ubah data staff</span></span>
+          <span class="menu-text"><strong>Data &amp; kontrak staff</strong><span>Kontrak yang akan berakhir, ubah data staff</span></span>
           <span class="action-arrow" aria-hidden="true">›</span>
         </button>
         <button class="menu-item" type="button" id="apprOpen">
@@ -1209,8 +1209,8 @@
     <!-- ================= DOKUMEN STAFF (ADMIN) ================= -->
     <section class="panel" id="panel-docs" hidden>
       <button class="back-link" type="button" data-goto="more">‹ Lainnya</button>
-      <h2 class="page-title">Dokumen staff</h2>
-      <p class="muted-sm" style="margin:0 0 10px">Pengingat otomatis mulai 30 hari sebelum SIM / kontrak habis: ke kotak masuk staff dan Telegram admin.</p>
+      <h2 class="page-title">Data &amp; kontrak staff</h2>
+      <p class="muted-sm" style="margin:0 0 10px">Pengingat otomatis mulai 30 hari sebelum kontrak berakhir: ke kotak masuk staff dan Telegram admin.</p>
       <div class="seg" style="margin-bottom:10px"><button type="button" id="docsSegAlert" aria-pressed="true">Perlu perhatian</button><button type="button" id="docsSegAll" aria-pressed="false">Semua staff</button></div>
       <input type="search" id="docsSearch" placeholder="Cari nama" autocomplete="off" class="dir-search">
       <div class="msg" id="docsMsg"></div>
@@ -1691,7 +1691,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-14.8';
+    const APP_VERSION = '2026-12-14.9';
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
     // ==================================================
@@ -3787,7 +3787,7 @@
     setInterval(function () { if (autoRefreshOk()) refreshAll(false); }, 2 * 60 * 1000);
 
     // ---------- Profil saya ----------
-    const DOC_ST = { ok: ['ok', 'Berlaku'], soon: ['warn', 'Segera habis'], expired: ['bad', 'Sudah habis'], none: ['none', 'Belum diisi'] };
+    const DOC_ST = { ok: ['ok', 'Aktif'], soon: ['warn', 'Segera berakhir'], expired: ['bad', 'Sudah berakhir'], none: ['none', 'Belum diisi'] };
     function docChip(d) {
       const st = DOC_ST[d.status] || DOC_ST.none;
       const extra = d.status === 'soon' ? ' · ' + d.days + ' hari lagi' : d.status === 'expired' ? ' · ' + Math.abs(d.days) + ' hari lalu' : '';
@@ -3803,7 +3803,7 @@
           '<div class="card prof-head"><span class="prof-av">' + esc(initials(p.name)) + '</span><div><h2>' + esc(p.name) + '</h2>' +
           '<div class="muted-sm">' + esc([p.id, p.position, p.team ? 'Tim ' + p.team.toLowerCase() : ''].filter(Boolean).join(' · ')) + '</div>' +
           (p.tenure ? '<div class="prof-tenure">Masa kerja ' + esc(p.tenure) + '</div>' : '') + '</div></div>' +
-          (docs.length ? '<h3 class="section-title">Dokumen</h3><div class="card doc-cards">' + docs.map(function (d) {
+          (docs.length ? '<h3 class="section-title">Kontrak</h3><div class="card doc-cards">' + docs.map(function (d) {
             const st = DOC_ST[d.status] || DOC_ST.none;
             return '<div class="doc-card ' + st[0] + '"><div><b>' + esc(d.name) + '</b><span>' + (d.dateText ? (d.name === 'Kontrak' ? 'Berakhir ' : 'Berlaku s.d. ') + esc(d.dateText) : 'Belum diisi HR') + '</span></div>' +
               '<span class="pill ' + (st[0] === 'none' ? '' : st[0]) + '">' + esc(st[1]) + (d.status === 'soon' ? ' (' + d.days + ' hr)' : '') + '</span></div>';
@@ -3885,7 +3885,7 @@
       let list = docsData.staff.filter(function (x) { return !q || (x.name + ' ' + x.id + ' ' + x.position).toLowerCase().indexOf(q) !== -1; });
       if (docsMode === 'alert' && !q) list = list.filter(function (x) { return x.rank >= 2; });
       if (!list.length) {
-        $('docsBody').innerHTML = '<div class="card"><p class="item-note">' + (docsMode === 'alert' && !q ? 'Tidak ada SIM / kontrak yang habis dalam 30 hari. 👍' : 'Tidak ada yang cocok.') + '</p></div>';
+        $('docsBody').innerHTML = '<div class="card"><p class="item-note">' + (docsMode === 'alert' && !q ? 'Tidak ada kontrak yang berakhir dalam 30 hari. 👍' : 'Tidak ada yang cocok.') + '</p></div>';
         return;
       }
       $('docsBody').innerHTML = '<div class="card dir-list">' + list.map(function (x) {

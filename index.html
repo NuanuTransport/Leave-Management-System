@@ -787,6 +787,33 @@
     .person .att-t { color: var(--fern); }
     .person.late { background: #FDF1EF; }
     .person.late .att-t { color: #B42318; }
+    /* Absen: rekap & baris */
+    .att-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 0 0 12px; }
+    .att-sum .s { background: #F3F6F2; border-radius: 10px; padding: 8px 4px; text-align: center; }
+    .att-sum .s b { display: block; font-size: 19px; line-height: 1.1; color: var(--canopy); }
+    .att-sum .s span { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .att-sum .s.bad b { color: #B42318; }
+    .att-sum-title { font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+    .att-sum-note { grid-column: 1 / -1; font-size: 12px; color: var(--muted); text-align: center; }
+    .att-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; }
+    .att-time { font-size: 12.5px; font-weight: 700; color: var(--ink, #1E2B22); font-variant-numeric: tabular-nums; }
+    .att-time em { font-style: normal; font-weight: 600; color: var(--muted); }
+    .pill { display: inline-block; font-size: 11px; font-weight: 800; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+    .pill.ok { background: #E3F1E6; color: #1F6B3A; }
+    .pill.bad { background: #FDE7E4; color: #B42318; }
+    .pill.warn { background: #FFF3C4; color: #7A5B00; }
+    .att-mini { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); font-size: 13px; }
+    .att-mini .att-line { margin-top: 6px; }
+    .duty-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .duty-row { display: grid; grid-template-columns: 28px 1fr auto; grid-template-areas: "av nm tm" "av fl fl"; align-items: center; column-gap: 8px; row-gap: 2px; background: #F6F8F5; border-radius: 10px; padding: 7px 10px 7px 7px; }
+    .duty-row.late { background: #FDF1EF; }
+    .duty-row .av { grid-area: av; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff; background: var(--fern); }
+    .duty-row .nm { grid-area: nm; font-size: 13.5px; font-weight: 700; line-height: 1.25; }
+    .duty-row .nm small { font-weight: 700; color: var(--muted); margin-left: 4px; }
+    .duty-row .tm { grid-area: tm; font-size: 12.5px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; color: var(--fern); }
+    .duty-row.late .tm { color: #B42318; }
+    .duty-row .tm.none { color: var(--muted); font-weight: 600; }
+    .duty-row .pill { grid-area: fl; justify-self: start; }
   </style>
 </head>
 
@@ -914,6 +941,7 @@
             </div>
             <button class="btn btn-ghost" type="button" data-goto="schedule">Lihat jadwal</button>
           </div>
+          <div id="todayAtt" class="att-mini" hidden></div>
           <div class="today-team">
             <div class="today-label" id="todayTeamTitle">Libur &amp; cuti di tim hari ini</div>
             <div id="todayTeam" class="today-people"><span class="muted-sm">Memuat…</span></div>
@@ -2752,6 +2780,49 @@
       $('historyList').innerHTML = '<div class="hist-list">' + out.map(function (o) { return o.html; }).join('') + '</div>';
     }
 
+    // ---------- Absen (diisi HR dari data fingerprint) ----------
+    function attFlags(a) {
+      const out = [];
+      if (a.late) out.push({ cls: 'bad', t: 'Telat ' + a.late + ' mnt' });
+      if (a.early) out.push({ cls: 'bad', t: 'Pulang awal ' + a.early + ' mnt' });
+      if (/tidak/i.test(a.status || '')) out.push({ cls: 'warn', t: /pulang/i.test(a.status) ? 'Absen pulang tidak ada' : 'Absen tidak lengkap' });
+      if (!out.length) out.push({ cls: 'ok', t: a.status === 'Tepat waktu' ? 'Tepat waktu' : 'Hadir' });
+      return out;
+    }
+    function attLineHtml(a) {
+      return '<span class="att-line"><span class="att-time"><em>Masuk</em> ' + esc(a.in || '–') + ' <em>· Pulang</em> ' + esc(a.out || '–') + '</span>' +
+        attFlags(a).map(function (f) { return '<span class="pill ' + f.cls + '">' + esc(f.t) + '</span>'; }).join('') + '</span>';
+    }
+    function attSummary(days) {
+      const list = (days || []).filter(function (d) { return d.att; });
+      if (!list.length) return null;
+      const s = { hadir: list.length, telat: 0, telatMnt: 0, awal: 0, kurang: 0, last: null };
+      list.forEach(function (d) {
+        if (d.att.late) { s.telat++; s.telatMnt += d.att.late; }
+        if (d.att.early) s.awal++;
+        if (/tidak/i.test(d.att.status || '')) s.kurang++;
+        s.last = d;
+      });
+      return s;
+    }
+    function attSummaryHtml(s, title) {
+      return '<div class="att-sum-title">' + esc(title) + '</div><div class="att-sum">' +
+        '<div class="s"><b>' + s.hadir + '</b><span>Hadir</span></div>' +
+        '<div class="s' + (s.telat ? ' bad' : '') + '"><b>' + s.telat + '</b><span>Telat</span></div>' +
+        '<div class="s' + (s.awal ? ' bad' : '') + '"><b>' + s.awal + '</b><span>Pulang awal</span></div>' +
+        '<div class="s' + (s.kurang ? ' bad' : '') + '"><b>' + s.kurang + '</b><span>Tidak lengkap</span></div>' +
+        (s.telatMnt ? '<div class="att-sum-note">Total telat ' + s.telatMnt + ' menit</div>' : '') + '</div>';
+    }
+    function setTodayAtt(s) {
+      const el = $('todayAtt');
+      if (!el) return;
+      if (!s) { el.hidden = true; el.innerHTML = ''; return; }
+      el.hidden = false;
+      el.innerHTML = '<div class="today-label">Absen bulan ini</div>' +
+        '<div><b>' + s.hadir + '</b> hadir · <b' + (s.telat ? ' style="color:#B42318"' : '') + '>' + s.telat + '</b> telat · <b' + (s.awal ? ' style="color:#B42318"' : '') + '>' + s.awal + '</b> pulang awal</div>' +
+        (s.last ? '<div class="muted-sm" style="margin-top:4px">Terakhir: ' + esc(s.last.dow) + ' ' + s.last.day + '</div>' + attLineHtml(s.last.att) : '');
+    }
+
     // ---------- Jadwal saya ----------
     let schedOffset = 0;
     function loadSchedule(offset) {
@@ -2769,7 +2840,7 @@
         $('schedNext').disabled = !r.hasNext;
         if (!r.found) {
           $('schedBody').innerHTML = '<p class="item-note">' + esc(r.message || 'Jadwal belum tersedia.') + '</p>';
-          if (offset === 0) setTodayShift(null, r.message || 'Jadwal belum tersedia.');
+          if (offset === 0) { setTodayShift(null, r.message || 'Jadwal belum tersedia.'); setTodayAtt(null); }
           return;
         }
         const t = r.days.filter(function (d) { return d.today; })[0];
@@ -2778,13 +2849,15 @@
           $('schedToday').textContent = 'Hari ini: ' + (t.code || '-') + (t.info ? ' · ' + t.info : '');
         }
         if (offset === 0) setTodayShift(t || null, r.found ? '' : (r.message || ''));
-        $('schedBody').innerHTML = '<div class="sched-list">' + r.days.map(function (d) {
+        const sum = attSummary(r.days);
+        if (offset === 0) setTodayAtt(sum);
+        $('schedBody').innerHTML = (sum ? attSummaryHtml(sum, 'Rekap absen ' + r.label) : '') +
+          '<div class="sched-list">' + r.days.map(function (d) {
           return '<div class="sched-row k-' + d.kind + (d.today ? ' today' : '') + (d.weekend || d.holiday ? ' weekend' : '') + '"' + (d.today ? ' id="schedTodayRow"' : '') + '>' +
             '<span class="sched-date"><b>' + d.day + '</b>' + esc(d.dow) + '</span>' +
             '<span class="sched-code">' + esc(d.code || '–') + '</span>' +
             '<span class="sched-info">' + esc(d.info) + (d.holiday ? '<span class="hol-tag">' + esc(d.holiday.name) + '</span>' : '') +
-            (d.att ? '<span class="att ' + (/telat|awal|tidak/i.test(d.att.status) ? 'att-bad' : 'att-ok') + '">Absen ' + esc(d.att.text) +
-              (d.att.status && d.att.status !== 'Tepat waktu' && d.att.status !== 'Hadir' ? ' · ' + esc(d.att.status) : '') + '</span>' : '') + '</span></div>';
+            (d.att ? attLineHtml(d.att) : '') + '</span></div>';
         }).join('') + '</div>';
       }).catch(function (err) {
         $('schedLabel').textContent = 'Jadwal';
@@ -2983,6 +3056,15 @@
       return list.length ? '<div class="today-people">' + list.map(function (p) { return personChip(p, kind); }).join('') + '</div>'
         : '<span class="muted-sm">Tidak ada</span>';
     }
+    function dutyRows(list) {
+      if (!list.length) return '<span class="muted-sm">Tidak ada</span>';
+      return '<div class="duty-list">' + list.map(function (p) {
+        const flag = p.flag ? '<span class="pill ' + (/tidak/i.test(p.flag) && !/telat|awal/i.test(p.flag) ? 'warn' : 'bad') + '">' + esc(p.flag) + '</span>' : '';
+        return '<div class="duty-row' + (p.flag ? ' late' : '') + '"><span class="av">' + esc(initials(p.name)) + '</span>' +
+          '<span class="nm">' + esc(p.name) + '<small>' + esc(p.code || '') + '</small></span>' +
+          '<span class="tm' + (p.att ? '' : ' none') + '">' + esc(p.att || 'belum ada') + '</span>' + flag + '</div>';
+      }).join('') + '</div>';
+    }
     function loadDuty() {
       if (!admin) return;
       const date = $('dutyDate').value || todayIso();
@@ -3000,7 +3082,7 @@
           '<div class="stat"><b>' + t.leave + '</b><span>Cuti/izin</span></div>' +
           '<div class="stat"><b>' + t.off + '</b><span>Libur</span></div>' +
           '<div class="stat"><b>' + t.empty + '</b><span>Belum diisi</span></div>' +
-          (r.hasAttendance ? '<div class="stat" style="grid-column:span 4"><b>' + (t.late || 0) + '</b><span>Telat / pulang awal / absen tidak lengkap (data absen HR)</span></div>' : '');
+          (r.hasAttendance ? '<div class="stat" style="grid-column:span 4"><b>' + (t.late || 0) + '</b><span>Telat / pulang awal / absen tidak lengkap</span></div>' : '');
         $('dutyTeams').innerHTML = r.teams.map(function (tm) {
           const keys = Object.keys(tm.shifts).sort(function (a, b) {
             const ta = tm.shiftTimes[a] || a, tb = tm.shiftTimes[b] || b; return ta < tb ? -1 : ta > tb ? 1 : 0;
@@ -3009,15 +3091,15 @@
           const shifts = keys.map(function (k) {
             const label = tm.shiftTimes[k] || (/^\d+(\.\d+)?$/.test(k) ? k + ' jam kerja' : '');
             return '<div class="shift-group"><div class="shift-head"><b>' + esc(k) + '</b><span>' + esc(label) + ' · ' + tm.shifts[k].length + ' orang</span></div>' +
-              chipList(tm.shifts[k], 'work') + '</div>';
+              (r.hasAttendance ? dutyRows(tm.shifts[k]) : chipList(tm.shifts[k], 'work')) + '</div>';
           }).join('');
           return '<div class="card duty-team"><h3>' + esc(tm.team) + ' <small>' + onDuty + ' dari ' + tm.count + ' on duty</small></h3>' +
             '<div class="duty-sec"><div class="today-label">On duty</div>' + (shifts || '<span class="muted-sm">Tidak ada</span>') + '</div>' +
             '<div class="duty-sec"><div class="today-label">Cuti / izin (' + tm.leave.length + ')</div>' + chipList(tm.leave, 'leave') + '</div>' +
             '<div class="duty-sec"><div class="today-label">Libur (' + tm.off.length + ')</div>' + chipList(tm.off, 'off') + '</div>' +
             (tm.empty.length ? '<div class="duty-sec"><div class="today-label">Belum diisi (' + tm.empty.length + ')</div>' + chipList(tm.empty, 'work') + '</div>' : '') +
-            (r.hasAttendance && tm.noData && tm.noData.length ? '<div class="duty-sec"><div class="today-label" style="color:#B42318">Jadwal masuk tapi tidak ada data absen (' + tm.noData.length + ')</div>' + chipList(tm.noData, 'work') +
-              '<p class="muted-sm" style="margin:6px 0 0">Jika memang tidak masuk, HR ketik <b>TA</b> di sel jadwalnya: saldo AL/DP langsung dipotong.</p></div>' : '') +
+            (r.hasAttendance && tm.noData && tm.noData.length ? '<div class="duty-sec"><div class="today-label" style="color:#B42318">Jadwal masuk tapi tidak ada data absen (' + tm.noData.length + ')</div>' + dutyRows(tm.noData) +
+              '<p class="muted-sm" style="margin:6px 0 0">Setelah impor absen, nama ini muncul di tab <b>ABSEN_KONFIRMASI_TA</b>. Jika memang tidak masuk, HR centang lalu klik menu Absen &gt; Tandai TA (AL/DP dipotong).</p></div>' : '') +
             '</div>';
         }).join('');
       }).catch(function (err) {

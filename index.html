@@ -687,6 +687,12 @@
       box-shadow: 0 10px 28px rgba(0,0,0,.2);
     }
     .toast[hidden] { display: none; }
+    .update-bar { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 120;
+      width: calc(100% - 24px); max-width: 520px; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px;
+      background: var(--canopy, #1E3A2B); color: #fff; border-radius: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.25); font-size: 14px; }
+    .update-bar[hidden] { display: none; }
+    .update-bar span { flex: 1; line-height: 1.3; }
+    .update-bar button { border: 0; border-radius: 10px; padding: 8px 12px; font-weight: 800; font-size: 13px; background: #fff; color: var(--canopy, #1E3A2B); cursor: pointer; }
 
     #chgInfo, #chgMoveInfo { margin-top: 10px; }
     /* ---------- Admin ---------- */
@@ -1052,7 +1058,7 @@
           <span class="action-arrow" aria-hidden="true">›</span>
         </button>
       </div>
-      <p class="muted-sm" style="text-align:center;margin-top:16px">Cuti &amp; Izin · Nuanu Transport</p>
+      <p class="muted-sm" style="text-align:center;margin-top:16px">Cuti &amp; Izin · Nuanu Transport<br>Versi <span id="appVer"></span> · <a href="#" id="checkUpdate">Cek pembaruan</a></p>
     </section>
 
     <!-- ================= APPROVAL ================= -->
@@ -1480,8 +1486,11 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="update-bar" id="updateBar" role="status" hidden><span><b>Versi baru tersedia.</b><br>Simpan dulu isian Anda, lalu perbarui.</span><button type="button" id="updateNow">Perbarui</button></div>
 
   <script>
+    // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
+    const APP_VERSION = '2026-12-14.1';
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
     // ==================================================
@@ -3257,9 +3266,61 @@
     let installEvt = null;
     const isStandalone = window.matchMedia && window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    let swReg = null;
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
+      navigator.serviceWorker.register('sw.js').then(function (r) { swReg = r; }).catch(function () {});
     }
+
+    // ---------- Pembaruan otomatis ----------
+    // Cek index.html terbaru di GitHub saat aplikasi dibuka, saat kembali ke aplikasi, dan tiap 10 menit.
+    // Jika versinya berbeda: langsung dimuat ulang, kecuali staff sedang mengisi form (muncul tombol Perbarui).
+    (function () {
+      $('appVer').textContent = APP_VERSION;
+      try {
+        const prev = localStorage.getItem('nuanu_leave_ver');
+        if (prev !== APP_VERSION) {
+          // versi baru: buang data tersimpan lama agar format data selalu cocok
+          Object.keys(localStorage).forEach(function (k) { if (k.indexOf('nuanu_leave_c_') === 0) localStorage.removeItem(k); });
+          localStorage.setItem('nuanu_leave_ver', APP_VERSION);
+          if (prev) setTimeout(function () { try { toast('Aplikasi sudah diperbarui (versi ' + APP_VERSION + ').'); } catch (e) {} }, 800);
+        }
+      } catch (e) {}
+      if (!/^https?:$/.test(location.protocol)) return;
+      let checking = false, lastCheck = 0, pending = false;
+      function busy() {
+        if (document.querySelector('dialog[open]')) return true;
+        const a = document.activeElement;
+        return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+      }
+      function applyUpdate() {
+        try { if (swReg) swReg.update(); } catch (e) {}
+        location.reload();
+      }
+      function check(force) {
+        if (checking || (!force && Date.now() - lastCheck < 60000)) return Promise.resolve(false);
+        checking = true; lastCheck = Date.now();
+        try { if (swReg) swReg.update(); } catch (e) {}
+        const url = location.pathname.replace(/[^\/]*$/, '') + 'index.html?v=' + Date.now();
+        return fetch(url, { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (html) {
+          const m = /const APP_VERSION = '([^']+)'/.exec(html || '');
+          if (!m || m[1] === APP_VERSION) return false;
+          pending = true;
+          if (busy()) $('updateBar').hidden = false;
+          else applyUpdate();
+          return true;
+        }).catch(function () { return false; }).finally(function () { checking = false; });
+      }
+      $('updateNow').addEventListener('click', applyUpdate);
+      $('checkUpdate').addEventListener('click', function (e) {
+        e.preventDefault();
+        check(true).then(function (found) { if (!found) toast('Aplikasi sudah versi terbaru (' + APP_VERSION + ').'); });
+      });
+      // Form ditutup / selesai mengisi -> pembaruan yang tertunda langsung dipasang
+      document.addEventListener('close', function () { if (pending && !busy()) setTimeout(function () { if (!busy()) applyUpdate(); }, 400); }, true);
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { if (pending && !busy()) applyUpdate(); else check(false); } });
+      setTimeout(function () { check(true); }, 2500);
+      setInterval(function () { if (document.visibilityState === 'visible') check(true); }, 10 * 60 * 1000);
+    })();
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       installEvt = e;

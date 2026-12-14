@@ -697,6 +697,9 @@
     .bell svg { width: 22px; height: 22px; fill: none; stroke: var(--canopy); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .bell-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red, #B42318); color: #fff; font-size: 11px; line-height: 18px; font-weight: 800; text-align: center; }
     .bell-badge[hidden] { display: none; }
+    .refresh.spin svg { animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .top-right { gap: 8px; }
     .back-btn { border: 0; background: none; color: var(--fern); font-weight: 700; font-size: 14px; padding: 4px 0 10px; cursor: pointer; }
     .page-title { font-size: 22px; margin: 0 0 6px; }
     .ann-card { background: var(--paper); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); margin-bottom: 10px; border-left: 4px solid var(--fern); }
@@ -871,6 +874,7 @@
         <p id="topSub">Nuanu Transport</p>
       </div>
       <div class="top-right">
+        <button class="bell refresh" type="button" id="refreshBtn" aria-label="Muat ulang data" title="Muat ulang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
         <button class="bell" type="button" id="bellBtn" aria-label="Kotak masuk" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><b class="bell-badge" id="bellBadge" hidden></b></button>
         <div class="top-date" id="topDate"></div>
       </div>
@@ -1567,7 +1571,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-14.3';
+    const APP_VERSION = '2026-12-14.4';
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
     // ==================================================
@@ -1997,7 +2001,7 @@
       ['bAL', 'bDP', 'bCO', 'bEO'].forEach(function (id) { $(id).innerHTML = '…'; });
       $('balTable').innerHTML = '';
       $('balNote').textContent = '';
-      swrApi('bal|' + current.id, 'getLeaveBalance', [current.id], function (b) {
+      return swrApi('bal|' + current.id, 'getLeaveBalance', [current.id], function (b) {
         b = b || {};
         const unit = '<small>hr</small>';
         $('bAL').innerHTML = b.alConfigured ? esc(numText(b.alRemaining)) + unit : '–';
@@ -2934,7 +2938,7 @@
       $('schedPrev').disabled = true; $('schedNext').disabled = true;
       $('schedToday').hidden = true;
       $('schedBody').innerHTML = '<div class="loading">Memuat…</div>';
-      swrApi('sch|' + forId + '|' + offset, 'getMySchedule', [forId, offset], function (r) {
+      return swrApi('sch|' + forId + '|' + offset, 'getMySchedule', [forId, offset], function (r) {
         if (!current || current.id !== forId) return;
         $('schedLabel').textContent = r.label;
         $('schedPrev').disabled = !r.hasPrev;
@@ -3388,6 +3392,7 @@
         try { if (swReg) swReg.update(); } catch (e) {}
         location.reload();
       }
+      window.checkAppUpdate = function () { return check(true); };
       function check(force) {
         if (checking || (!force && Date.now() - lastCheck < 60000)) return Promise.resolve(false);
         checking = true; lastCheck = Date.now();
@@ -3411,7 +3416,7 @@
       document.addEventListener('close', function () { if (pending && !busy()) setTimeout(function () { if (!busy()) applyUpdate(); }, 400); }, true);
       document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { if (pending && !busy()) applyUpdate(); else check(false); } });
       setTimeout(function () { check(true); }, 2500);
-      setInterval(function () { if (document.visibilityState === 'visible') check(true); }, 10 * 60 * 1000);
+      setInterval(function () { if (document.visibilityState === 'visible') check(true); }, 2 * 60 * 1000);
     })();
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
@@ -3505,7 +3510,6 @@
       });
     }
     $('bellBtn').addEventListener('click', function () { setTab('inbox'); });
-    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && current) loadInbox(); });
 
     // Admin / manager: kirim & hapus pengumuman
     function showAnnAdmin() {
@@ -3558,6 +3562,47 @@
       adminApi('annDelete', b.getAttribute('data-ann-del')).then(function () { loadAnnList(); loadInbox(); })
         .catch(function (err) { b.disabled = false; toast(err.message); });
     });
+
+    // ---------- Muat ulang data (tombol ⟳, saat kembali ke aplikasi, dan tiap 2 menit) ----------
+    let refreshing = false, lastRefresh = Date.now();
+    function refreshAll(manual) {
+      if (refreshing) return Promise.resolve();
+      refreshing = true; lastRefresh = Date.now();
+      $('refreshBtn').classList.add('spin');
+      const jobs = [];
+      if (window.checkAppUpdate) jobs.push(window.checkAppUpdate());
+      if (current) {
+        const vis = function (id) { const el = $(id); return el && !el.hidden; };
+        jobs.push(loadBalance(), loadCTBalance(), loadInbox());
+        if (!vis('panel-schedule') || !$('mineCard').hidden) jobs.push(loadSchedule(schedOffset));
+        else jobs.push(loadSchedule(0));
+        teamCache = {};
+        jobs.push(loadTeam(vis('panel-schedule') && $('mineCard').hidden ? teamOffset : 0, vis('panel-schedule') && $('mineCard').hidden));
+        if (vis('panel-history')) { leaveHistory = null; featureData = null; jobs.push(loadHistory()); }
+        else { featureData = null; jobs.push(loadFeatureData()); }
+      }
+      if (!$('panel-approval').hidden && typeof loadApprovals === 'function' && approver) jobs.push(loadApprovals());
+      if (!$('panel-admin').hidden && admin) {
+        if (!$('admDuty').hidden) jobs.push(loadDuty());
+        if (!$('admReport').hidden) jobs.push(loadReport());
+        if (!$('admOt').hidden) jobs.push(loadOtList());
+      }
+      if (!$('panel-ann').hidden && admin) jobs.push(loadAnnList());
+      return Promise.all(jobs.map(function (j) { return Promise.resolve(j).catch(function () {}); })).then(function () {
+        if (manual) toast('Data sudah diperbarui.');
+      }).finally(function () { refreshing = false; $('refreshBtn').classList.remove('spin'); });
+    }
+    $('refreshBtn').addEventListener('click', function () { refreshAll(true); });
+    function autoRefreshOk() {
+      if (document.visibilityState !== 'visible') return false;
+      if (document.querySelector('dialog[open]')) return false;
+      const a = document.activeElement;
+      return !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && Date.now() - lastRefresh > 30000 && autoRefreshOk()) refreshAll(false);
+    });
+    setInterval(function () { if (autoRefreshOk()) refreshAll(false); }, 2 * 60 * 1000);
 
     // ---------- Role: Staff / Manager / Admin ----------
     function hasRole(r) { return !!(current && current.roles && current.roles.indexOf(r) !== -1); }

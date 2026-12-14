@@ -800,6 +800,12 @@
     .att-sum .s span { font-size: 11px; color: var(--muted); font-weight: 700; }
     .att-sum .s.bad b { color: #B42318; }
     .att-sum-title { font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+    .att-work { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .att-work > div { background: var(--fern-soft, #E3F1E6); border-radius: 10px; padding: 8px; text-align: center; }
+    .att-work b { display: block; font-size: 18px; color: var(--canopy); font-variant-numeric: tabular-nums; }
+    .att-work span { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .att-dur { font-weight: 800; color: var(--canopy); }
+    .duty-row .tm small { display: block; font-size: 11px; font-weight: 700; color: var(--muted); }
     .att-sum-note { grid-column: 1 / -1; font-size: 12px; color: var(--muted); text-align: center; }
     .att-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 3px; }
     .att-time { font-size: 12.5px; font-weight: 700; color: var(--ink, #1E2B22); font-variant-numeric: tabular-nums; }
@@ -1490,7 +1496,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-14.1';
+    const APP_VERSION = '2026-12-14.2';
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
     // ==================================================
@@ -2798,15 +2804,21 @@
       if (!out.length) out.push({ cls: 'ok', t: a.status === 'Tepat waktu' ? 'Tepat waktu' : 'Hadir' });
       return out;
     }
+    function fmtDur(min) {
+      min = Math.round(Number(min) || 0);
+      return Math.floor(min / 60) + 'j ' + String(min % 60).padStart(2, '0') + 'm';
+    }
     function attLineHtml(a) {
-      return '<span class="att-line"><span class="att-time"><em>Masuk</em> ' + esc(a.in || '–') + ' <em>· Pulang</em> ' + esc(a.out || '–') + '</span>' +
+      return '<span class="att-line"><span class="att-time"><em>Masuk</em> ' + esc(a.in || '–') + ' <em>· Pulang</em> ' + esc(a.out || '–') +
+        (a.workMin ? ' <em>·</em> <span class="att-dur">' + fmtDur(a.workMin) + '</span>' : '') + '</span>' +
         attFlags(a).map(function (f) { return '<span class="pill ' + f.cls + '">' + esc(f.t) + '</span>'; }).join('') + '</span>';
     }
     function attSummary(days) {
       const list = (days || []).filter(function (d) { return d.att; });
       if (!list.length) return null;
-      const s = { hadir: list.length, telat: 0, telatMnt: 0, awal: 0, kurang: 0, last: null };
+      const s = { hadir: list.length, telat: 0, telatMnt: 0, awal: 0, kurang: 0, last: null, workMin: 0, workDays: 0 };
       list.forEach(function (d) {
+        if (d.att.workMin) { s.workMin += d.att.workMin; s.workDays++; }
         if (d.att.late) { s.telat++; s.telatMnt += d.att.late; }
         if (d.att.early) s.awal++;
         if (/tidak/i.test(d.att.status || '')) s.kurang++;
@@ -2820,7 +2832,10 @@
         '<div class="s' + (s.telat ? ' bad' : '') + '"><b>' + s.telat + '</b><span>Telat</span></div>' +
         '<div class="s' + (s.awal ? ' bad' : '') + '"><b>' + s.awal + '</b><span>Pulang awal</span></div>' +
         '<div class="s' + (s.kurang ? ' bad' : '') + '"><b>' + s.kurang + '</b><span>Tidak lengkap</span></div>' +
-        (s.telatMnt ? '<div class="att-sum-note">Total telat ' + s.telatMnt + ' menit</div>' : '') + '</div>';
+        '<div class="att-work"><div><b>' + fmtDur(s.workMin) + '</b><span>Total jam kerja</span></div>' +
+        '<div><b>' + (s.workDays ? fmtDur(s.workMin / s.workDays) : '–') + '</b><span>Rata-rata per hari</span></div></div>' +
+        (s.telatMnt ? '<div class="att-sum-note">Total telat ' + s.telatMnt + ' menit</div>' : '') +
+        (s.kurang ? '<div class="att-sum-note">Hari dengan absen tidak lengkap tidak dihitung ke jam kerja.</div>' : '') + '</div>';
     }
     function setTodayAtt(s) {
       const el = $('todayAtt');
@@ -2829,6 +2844,7 @@
       el.hidden = false;
       el.innerHTML = '<div class="today-label">Absen bulan ini</div>' +
         '<div><b>' + s.hadir + '</b> hadir · <b' + (s.telat ? ' style="color:#B42318"' : '') + '>' + s.telat + '</b> telat · <b' + (s.awal ? ' style="color:#B42318"' : '') + '>' + s.awal + '</b> pulang awal</div>' +
+        '<div style="margin-top:2px">Total jam kerja: <b>' + fmtDur(s.workMin) + '</b></div>' +
         (s.last ? '<div class="muted-sm" style="margin-top:4px">Terakhir: ' + esc(s.last.dow) + ' ' + s.last.day + '</div>' + attLineHtml(s.last.att) : '');
     }
 
@@ -3071,7 +3087,7 @@
         const flag = p.flag ? '<span class="pill ' + (/tidak/i.test(p.flag) && !/telat|awal/i.test(p.flag) ? 'warn' : 'bad') + '">' + esc(p.flag) + '</span>' : '';
         return '<div class="duty-row' + (p.flag ? ' late' : '') + '"><span class="av">' + esc(initials(p.name)) + '</span>' +
           '<span class="nm">' + esc(p.name) + '<small>' + esc(p.code || '') + '</small></span>' +
-          '<span class="tm' + (p.att ? '' : ' none') + '">' + esc(p.att || 'belum ada') + '</span>' + flag + '</div>';
+          '<span class="tm' + (p.att ? '' : ' none') + '">' + esc(p.att || 'belum ada') + (p.workMin ? '<small>' + fmtDur(p.workMin) + '</small>' : '') + '</span>' + flag + '</div>';
       }).join('') + '</div>';
     }
     function loadDuty() {

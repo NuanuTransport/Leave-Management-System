@@ -1055,6 +1055,10 @@
                      aria-label="Cari nama atau ID karyawan" aria-controls="employeeSuggestions">
               <div class="suggestions" id="employeeSuggestions" role="listbox" hidden></div>
             </div>
+            <div id="loginPassBox" hidden>
+              <label for="loginPass" class="login-lbl">Password</label>
+              <input type="password" id="loginPass" autocomplete="current-password" placeholder="Password manager / admin">
+            </div>
             <button class="btn btn-primary login-btn" type="button" id="loginBtn">Masuk</button>
           </div>
           <div id="pinStep" hidden>
@@ -1067,7 +1071,7 @@
           </div>
           <div class="msg" id="searchMsg"></div>
         </div>
-        <p class="login-foot">Nama tidak ada di daftar? Hubungi HR / admin transport.</p>
+        <p class="login-foot" id="loginFoot">Staff cukup ketik nama. Nama tidak ada di daftar? Hubungi HR / admin transport.</p>
       </div>
     </div>
   </section>
@@ -1821,7 +1825,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-14.13';
+    const APP_VERSION = '2026-12-14.14';
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
     // ==================================================
@@ -2105,11 +2109,17 @@
     try { loginRole = localStorage.getItem(LOGIN_ROLE_KEY) || 'staff'; } catch (e) {}
     let landingRole = '';
     let loginPick = null;
+    let sessionRole = 'staff';   // peran yang dipilih saat masuk
+    let pendingRole = null;      // token manager/admin dari password, dipasang setelah data karyawan terbuka
     function setLoginRole(r) {
       loginRole = r;
       try { localStorage.setItem(LOGIN_ROLE_KEY, r); } catch (e) {}
       document.querySelectorAll('[data-login-role]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-login-role') === r)); });
       $('loginNameLabel').textContent = 'Nama';
+      $('loginPassBox').hidden = r === 'staff';
+      $('loginPass').value = '';
+      $('loginFoot').textContent = r === 'staff' ? 'Staff cukup ketik nama. Nama tidak ada di daftar? Hubungi HR / admin transport.'
+        : 'Hanya nama dengan Role ' + (r === 'manager' ? 'Manager' : 'Admin') + ' yang muncul. Lupa password? Hubungi Head of Transport.';
       $('employeeSearch').placeholder = r === 'staff' ? 'Ketik nama atau ID karyawan' : r === 'manager' ? 'Ketik nama manager / SPV' : 'Ketik nama admin';
       loginPick = null;
       $('employeeSearch').value = '';
@@ -2143,6 +2153,7 @@
       }
       $('loginBtn').click();
     });
+    $('loginPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('loginBtn').click(); } });
     $('loginBtn').addEventListener('click', function () {
       clearMsg($('searchMsg'));
       if (!loginPick) {
@@ -2152,6 +2163,24 @@
       }
       const emp = loginPick;
       $('employeeSuggestions').hidden = true;
+      if (loginRole !== 'staff') {
+        const pw = $('loginPass').value;
+        if (!pw) { showMsg($('searchMsg'), 'error', 'Masukkan password.'); $('loginPass').focus(); return; }
+        const btn = $('loginBtn');
+        busy(btn, true, 'Memeriksa…');
+        api('roleLogin', emp.id, loginRole, pw).then(function (r) {
+          $('loginPass').value = '';
+          pendingRole = { id: String(emp.id), data: r };
+          sessionRole = loginRole;
+          landingRole = loginRole;
+          selectEmployee(emp.id);
+        }).catch(function (err) {
+          showMsg($('searchMsg'), 'error', err.message);
+          $('loginPass').select();
+        }).then(function () { busy(btn, false); });
+        return;
+      }
+      sessionRole = 'staff';
       (function () {
         landingRole = loginRole;
         if (REQUIRE_PIN) showPinStep(emp); else selectEmployee(emp.id);
@@ -4176,7 +4205,11 @@
     });
 
     // ---------- Role: Staff / Manager / Admin ----------
-    function hasRole(r) { return !!(current && current.roles && current.roles.indexOf(r) !== -1); }
+    function hasRole(r) {
+      if (!current || !current.roles) return false;
+      if (r === 'staff') return true;
+      return sessionRole === r && current.roles.indexOf(r) !== -1;   // menu manager/admin hanya jika masuk dengan peran itu + password
+    }
     function setApprBadge(n) {
       $('apprBadge').hidden = !n;
       $('apprBadge').textContent = n > 99 ? '99+' : String(n || '');
@@ -4202,7 +4235,7 @@
       document.body.classList.toggle('logged-out', !current);
       if (!current) { inbox = null; $('homeAnn').hidden = true; setBell(0); }
       $('moreChange').hidden = !current;
-      const label = adm && mgr ? 'Admin · Manager' : adm ? 'Admin' : mgr ? 'Manager' : '';
+      const label = adm ? 'Admin' : mgr ? 'Manager' : '';
       $('pRole').hidden = !label;
       $('pRole').textContent = label;
     }
@@ -4211,28 +4244,27 @@
       if (approver && approver.fromRole && !hasRole('manager')) { approver = null; saveApprover(); }
       if (admin && admin.fromRole && !hasRole('admin') && !(admin.reportOnly && hasRole('manager'))) { admin = null; saveAdmin(); }
       if (!hasRole('manager') && !hasRole('admin')) return;
-      const forId = current.id;
-      api('roleLogin', forId).then(function (r) {
-        if (!current || current.id !== forId) return;
-        if (r.approverToken) { approver = { token: r.approverToken, name: r.name, fromRole: true }; saveApprover(); }
-        if (r.adminToken) { admin = { token: r.adminToken, name: r.name, fromRole: true }; saveAdmin(); }
-        else if (r.reportToken) { admin = { token: r.reportToken, name: r.name, fromRole: true, reportOnly: true }; saveAdmin(); }
-        if (r.approverToken) {
-          apprApi('approverPending').then(function (items) { setApprBadge((items || []).length); }).catch(function () {});
-        }
-        renderRoleUI();
-        if (landingRole === 'manager' && approver) { landingRole = ''; setTab('approval'); }
-        else if (landingRole === 'admin' && admin) { landingRole = ''; setTab('admin'); }
-        else landingRole = '';
-      }).catch(function (err) {
-        showMsg($('searchMsg'), 'error', 'Menu ' + (hasRole('admin') ? 'admin' : 'manager') + ' belum bisa dibuka: ' + err.message);
-      });
+      if (!pendingRole || pendingRole.id !== current.id) return;
+      const r = pendingRole.data;
+      pendingRole = null;
+      if (r.approverToken) { approver = { token: r.approverToken, name: r.name, fromRole: true }; saveApprover(); }
+      if (r.adminToken) { admin = { token: r.adminToken, name: r.name, fromRole: true }; saveAdmin(); }
+      else if (r.reportToken) { admin = { token: r.reportToken, name: r.name, fromRole: true, reportOnly: true }; saveAdmin(); }
+      if (r.approverToken) {
+        apprApi('approverPending').then(function (items) { setApprBadge((items || []).length); }).catch(function () {});
+      }
+      renderRoleUI();
+      if (landingRole === 'manager' && approver) { landingRole = ''; setTab('approval'); }
+      else if (landingRole === 'admin' && admin) { landingRole = ''; setTab('admin'); }
+      else landingRole = '';
     }
     function endRoleSession() {
       if (approver && approver.fromRole) { approver = null; saveApprover(); }
       if (admin && admin.fromRole) { admin = null; saveAdmin(); }
       setApprBadge(0);
       current = null;
+      sessionRole = 'staff';
+      pendingRole = null;
       renderRoleUI();
     }
     $('dashOpen').addEventListener('click', function () { setTab('admin'); });

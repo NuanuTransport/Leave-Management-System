@@ -1,8 +1,8 @@
 // Service worker Cuti & Izin.
-// - Halaman (index.html) selalu diambil dari internet dulu supaya versi terbaru langsung terpakai;
+// - Halaman (index.html) selalu diambil dari internet dulu (tanpa cache browser) supaya versi terbaru langsung terpakai;
 //   kalau sinyal hilang, versi tersimpan yang ditampilkan.
 // - Data dari server (Apps Script) TIDAK disimpan di sini.
-const CACHE = 'cuti-izin-v1';
+const CACHE = 'cuti-izin-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -23,9 +23,12 @@ self.addEventListener('fetch', function (e) {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // API Google & font: langsung ke internet
   e.respondWith(
-    fetch(req).then(function (res) {
-      const copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put(req, copy); });
+    // no-cache: selalu tanya GitHub apakah ada versi baru (cepat, hanya unduh ulang jika berubah)
+    (req.mode === 'navigate' ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req, { cache: 'no-cache' })).then(function (res) {
+      if (res.ok && url.search.indexOf('v=') === -1) {
+        const copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      }
       return res;
     }).catch(function () {
       return caches.match(req).then(function (hit) { return hit || caches.match('./index.html'); });

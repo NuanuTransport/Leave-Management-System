@@ -691,6 +691,39 @@
       width: calc(100% - 24px); max-width: 520px; display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px;
       background: var(--canopy, #1E3A2B); color: #fff; border-radius: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.25); font-size: 14px; }
     .update-bar[hidden] { display: none; }
+    .top-right { display: flex; align-items: center; gap: 10px; }
+    .bell { position: relative; width: 40px; height: 40px; border: 0; border-radius: 12px; background: var(--paper); box-shadow: var(--shadow); display: grid; place-items: center; cursor: pointer; }
+    .bell[hidden] { display: none; }
+    .bell svg { width: 22px; height: 22px; fill: none; stroke: var(--canopy); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .bell-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red, #B42318); color: #fff; font-size: 11px; line-height: 18px; font-weight: 800; text-align: center; }
+    .bell-badge[hidden] { display: none; }
+    .back-btn { border: 0; background: none; color: var(--fern); font-weight: 700; font-size: 14px; padding: 4px 0 10px; cursor: pointer; }
+    .page-title { font-size: 22px; margin: 0 0 6px; }
+    .ann-card { background: var(--paper); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); margin-bottom: 10px; border-left: 4px solid var(--fern); }
+    .ann-card.imp { border-left-color: #B42318; }
+    .ann-head { display: flex; align-items: center; gap: 8px; }
+    .ann-time { margin-left: auto; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+    .ann-card h4 { margin: 8px 0 4px; font-size: 16px; }
+    .ann-body { font-size: 14px; white-space: pre-wrap; line-height: 1.45; }
+    .ann-meta { margin-top: 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
+    .ann-more { width: 100%; margin: -2px 0 14px; }
+    .ann-admin { margin-bottom: 14px; }
+    .ann-admin .ann-card { margin-bottom: 4px; }
+    .btn-danger-text { color: #B42318; width: auto; }
+    .new-dot { width: 8px; height: 8px; border-radius: 50%; background: #D92D20; display: inline-block; flex: none; }
+    .card.inbox-list { padding: 4px 0; overflow: hidden; }
+    .inbox-item { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: start; padding: 12px 16px; border-bottom: 1px solid #EEF1EC; }
+    .inbox-item:last-child { border-bottom: 0; }
+    .inbox-item.unread { background: #F6FAF7; }
+    .ib-ic { width: 34px; height: 34px; border-radius: 10px; background: var(--fern-soft); display: grid; place-items: center; font-size: 17px; }
+    .ib-text b { display: block; font-size: 14px; }
+    .ib-text span { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .ib-text small { display: block; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+    .inbox-item .new-dot { margin-top: 6px; }
+    .t-ok { color: #1F6B3A; } .t-bad { color: #B42318; } .t-muted { color: var(--muted); }
+    .check-line { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-weight: 600; }
+    .check-line input { width: auto; margin: 0; }
+    #annBody { width: 100%; resize: vertical; font: inherit; }
     .update-bar span { flex: 1; line-height: 1.3; }
     .update-bar button { border: 0; border-radius: 10px; padding: 8px 12px; font-weight: 800; font-size: 13px; background: #fff; color: var(--canopy, #1E3A2B); cursor: pointer; }
 
@@ -837,7 +870,10 @@
         <h1 id="topTitle">Cuti &amp; Izin</h1>
         <p id="topSub">Nuanu Transport</p>
       </div>
-      <div class="top-date" id="topDate"></div>
+      <div class="top-right">
+        <button class="bell" type="button" id="bellBtn" aria-label="Kotak masuk" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><b class="bell-badge" id="bellBadge" hidden></b></button>
+        <div class="top-date" id="topDate"></div>
+      </div>
     </header>
 
     <!-- ================= TAB: DATA KARYAWAN ================= -->
@@ -914,6 +950,7 @@
           <button class="btn btn-ghost" type="button" data-open="swap">Lihat</button>
         </div>
 
+        <div id="homeAnn" hidden></div>
         <h3 class="section-title">Ajukan</h3>
         <div class="actions">
           <button class="action" type="button" data-open="leave">
@@ -1047,6 +1084,11 @@
           <span class="menu-text"><strong>Admin</strong><span>Input lembur, dashboard &amp; laporan bulanan</span></span>
           <span class="action-arrow" aria-hidden="true">›</span>
         </button>
+        <button class="menu-item" type="button" id="annOpen" hidden>
+          <span class="menu-ic" aria-hidden="true">📣</span>
+          <span class="menu-text"><strong>Pengumuman</strong><span>Kirim pengumuman ke semua staff atau satu tim</span></span>
+          <span class="action-arrow" aria-hidden="true">›</span>
+        </button>
         <button class="menu-item" type="button" id="dashOpen" hidden>
           <span class="menu-ic" aria-hidden="true">📊</span>
           <span class="menu-text"><strong>Dashboard</strong><span>Ringkasan cuti, lembur, dan laporan bulanan</span></span>
@@ -1065,6 +1107,35 @@
         </button>
       </div>
       <p class="muted-sm" style="text-align:center;margin-top:16px">Cuti &amp; Izin · Nuanu Transport<br>Versi <span id="appVer"></span> · <a href="#" id="checkUpdate">Cek pembaruan</a></p>
+    </section>
+
+    <!-- ================= KOTAK MASUK ================= -->
+    <section class="panel" id="panel-inbox" hidden>
+      <button class="back-btn" type="button" data-goto="data">‹ Beranda</button>
+      <h2 class="page-title">Kotak masuk</h2>
+      <div id="inboxBody"><div class="loading">Memuat…</div></div>
+    </section>
+
+    <!-- ================= PENGUMUMAN (ADMIN / MANAGER) ================= -->
+    <section class="panel" id="panel-ann" hidden>
+      <button class="back-link" type="button" data-goto="more">‹ Lainnya</button>
+      <div class="card">
+        <h2>Kirim pengumuman</h2>
+        <p>Muncul di kotak masuk dan Beranda staff. Pengumuman <strong>penting</strong> tampil paling atas di Beranda.</p>
+        <label for="annTitle">Judul</label>
+        <input type="text" id="annTitle" maxlength="120" placeholder="Contoh: Briefing driver Senin 07:30">
+        <label for="annBody">Isi</label>
+        <textarea id="annBody" rows="5" maxlength="1500" placeholder="Tulis isi pengumuman"></textarea>
+        <div class="row-2">
+          <div><label for="annTarget">Untuk</label><select id="annTarget"><option value="SEMUA">Semua staff</option></select></div>
+          <div><label for="annUntil">Tampil sampai (opsional)</label><input type="date" id="annUntil"></div>
+        </div>
+        <label class="check-line"><input type="checkbox" id="annImportant"> Tandai penting</label>
+        <button class="btn btn-primary" type="button" id="annSend">Kirim pengumuman</button>
+        <div class="msg" id="annMsg"></div>
+      </div>
+      <h3 class="section-title">Pengumuman aktif</h3>
+      <div id="annList"><div class="loading">Memuat…</div></div>
     </section>
 
     <!-- ================= APPROVAL ================= -->
@@ -1496,7 +1567,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-14.2';
+    const APP_VERSION = '2026-12-14.3';
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
     // ==================================================
@@ -1699,13 +1770,17 @@
     function setTab(name) {
       let nav = name;
       if ((name === 'approval' || name === 'admin') && $('tab-' + name).hidden) nav = 'more';
+      if (name === 'inbox') nav = 'data';
+      if (name === 'ann') nav = 'more';
       ['data', 'schedule', 'history', 'more', 'approval', 'admin'].forEach(function (t) {
         $('tab-' + t).setAttribute('aria-selected', String(nav === t));
       });
       document.querySelectorAll('.back-link').forEach(function (bl) { bl.hidden = nav !== 'more'; });
-      ['data', 'schedule', 'history', 'more', 'admin', 'approval'].forEach(function (t) {
+      ['data', 'schedule', 'history', 'more', 'admin', 'approval', 'inbox', 'ann'].forEach(function (t) {
         $('panel-' + t).hidden = name !== t;
       });
+      if (name === 'inbox') openInbox();
+      if (name === 'ann') showAnnAdmin();
       if (name === 'history') renderHistoryShell();
       if (name === 'schedule') showSchedulePanel();
       if (name === 'admin') showAdmin();
@@ -1855,6 +1930,7 @@
         loadFeatureData();
         loadCTBalance();
         loadSchedule(0);
+        loadInbox();
         teamCache = {};
         loadTeam(0, false);
         startRoleSession();
@@ -3360,6 +3436,129 @@
     });
     window.addEventListener('appinstalled', function () { $('installApp').hidden = true; $('installTip').hidden = true; });
 
+    // ---------- Kotak masuk & pengumuman ----------
+    let inbox = null;
+    function setBell(n) {
+      $('bellBadge').hidden = !n;
+      $('bellBadge').textContent = n > 99 ? '99+' : String(n || '');
+    }
+    const INBOX_ICON = { leave: '🏖️', ct: '🕒', swap: '🔁', ot: '⏱️', att: '⚠️', bal: '💼' };
+    function annCardHtml(a, isNew) {
+      return '<div class="ann-card' + (a.important ? ' imp' : '') + '">' +
+        '<div class="ann-head">' + (a.important ? '<span class="pill bad">Penting</span>' : '<span class="pill ok">Pengumuman</span>') +
+        (isNew ? '<span class="new-dot" title="Baru"></span>' : '') + '<span class="ann-time">' + esc(a.timeText) + '</span></div>' +
+        '<h4>' + esc(a.title) + '</h4><div class="ann-body">' + esc(a.body) + '</div>' +
+        '<div class="ann-meta">' + esc(a.by || 'Admin') + (a.target && a.target !== 'SEMUA' ? ' · Tim ' + esc(a.target.toLowerCase()) : '') +
+        (a.untilText ? ' · s.d. ' + esc(a.untilText) : '') + '</div></div>';
+    }
+    function renderHomeAnn() {
+      const box = $('homeAnn');
+      if (!inbox || !inbox.announcements || !inbox.announcements.length) { box.hidden = true; return; }
+      const recent = Date.now() - 7 * 86400000;
+      const pick = inbox.announcements.filter(function (a) { return a.important; })[0] ||
+        inbox.announcements.filter(function (a) { return a.time > Math.max(inbox.seen || 0, recent); })[0];
+      if (!pick) { box.hidden = true; return; }
+      box.hidden = false;
+      box.innerHTML = annCardHtml(pick, pick.time > (inbox.seen || 0)) +
+        '<button class="btn btn-ghost ann-more" type="button" data-goto="inbox">Lihat kotak masuk' + (inbox.unread ? ' (' + inbox.unread + ' baru)' : '') + '</button>';
+    }
+    function renderInbox() {
+      if (!inbox) return;
+      const seen = inbox.viewSeen !== undefined ? inbox.viewSeen : (inbox.seen || 0);
+      const anns = inbox.announcements || [], items = inbox.items || [];
+      if (!anns.length && !items.length) {
+        $('inboxBody').innerHTML = '<div class="card"><p class="item-note">Belum ada pesan. Keputusan cuti, lembur, perubahan saldo, dan pengumuman akan muncul di sini.</p></div>';
+        return;
+      }
+      $('inboxBody').innerHTML =
+        (anns.length ? '<h3 class="section-title">Pengumuman</h3>' + anns.map(function (a) { return annCardHtml(a, a.time > seen); }).join('') : '') +
+        (items.length ? '<h3 class="section-title">Notifikasi</h3><div class="card inbox-list">' + items.map(function (x) {
+          return '<div class="inbox-item' + (x.time > seen ? ' unread' : '') + '"><span class="ib-ic">' + (INBOX_ICON[x.kind] || '🔔') + '</span>' +
+            '<span class="ib-text"><b class="' + (x.tone ? 't-' + x.tone : '') + '">' + esc(x.title) + '</b>' +
+            (x.body ? '<span>' + esc(x.body) + '</span>' : '') + '<small>' + esc(x.timeText) + '</small></span>' +
+            (x.time > seen ? '<span class="new-dot"></span>' : '') + '</div>';
+        }).join('') + '</div>' : '');
+    }
+    function loadInbox() {
+      if (!current) return Promise.resolve();
+      const forId = current.id;
+      return swrApi('inbox|' + forId, 'getInbox', [forId], function (r) {
+        if (!current || current.id !== forId) return;
+        const keepView = inbox && inbox.viewSeen !== undefined && !$('panel-inbox').hidden ? inbox.viewSeen : undefined;
+        inbox = r;
+        if (keepView !== undefined) inbox.viewSeen = keepView;
+        setBell($('panel-inbox').hidden ? r.unread : 0);
+        renderHomeAnn();
+        if (!$('panel-inbox').hidden) renderInbox();
+      }).catch(function () {});
+    }
+    function openInbox() {
+      if (!current) { setTab('data'); return; }
+      if (inbox) { inbox.viewSeen = inbox.seen || 0; renderInbox(); }
+      setBell(0);
+      const forId = current.id;
+      loadInbox().then(function () {
+        if (!current || current.id !== forId) return;
+        api('markInboxRead', forId).then(function () {
+          if (inbox) { inbox.seen = Date.now(); inbox.unread = 0; lsSet('inbox|' + forId, inbox); renderHomeAnn(); }
+        }).catch(function () {});
+      });
+    }
+    $('bellBtn').addEventListener('click', function () { setTab('inbox'); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && current) loadInbox(); });
+
+    // Admin / manager: kirim & hapus pengumuman
+    function showAnnAdmin() {
+      clearMsg($('annMsg'));
+      if (!admin) {
+        $('annList').innerHTML = '<div class="card"><p class="item-note">Menu ini untuk admin / manager. Pilih nama Anda di Beranda (Role Admin atau Manager), lalu buka lagi.</p></div>';
+        $('annSend').disabled = true;
+        return;
+      }
+      $('annSend').disabled = false;
+      $('annUntil').min = todayIso();
+      loadAnnList();
+    }
+    function loadAnnList() {
+      $('annList').innerHTML = '<div class="loading">Memuat…</div>';
+      adminApi('annList').then(function (r) {
+        const sel = $('annTarget');
+        if (sel.options.length <= 1) {
+          (r.teams || []).filter(function (t) { return t !== 'SEMUA'; }).forEach(function (t) {
+            const o = document.createElement('option'); o.value = t; o.textContent = 'Tim ' + t.toLowerCase(); sel.appendChild(o);
+          });
+        }
+        const items = r.items || [];
+        $('annList').innerHTML = items.length ? items.map(function (a) {
+          return '<div class="ann-admin">' + annCardHtml(a, false) +
+            '<button class="btn btn-ghost btn-danger-text" type="button" data-ann-del="' + esc(a.id) + '">Hapus</button></div>';
+        }).join('') : '<div class="card"><p class="item-note">Belum ada pengumuman aktif.</p></div>';
+      }).catch(function (err) { $('annList').innerHTML = '<div class="card"><p class="item-note">' + esc(err.message) + '</p></div>'; });
+    }
+    $('annOpen').addEventListener('click', function () { setTab('ann'); });
+    $('annSend').addEventListener('click', function () {
+      const btn = this;
+      const data = { title: $('annTitle').value.trim(), body: $('annBody').value.trim(), target: $('annTarget').value,
+        until: $('annUntil').value, important: $('annImportant').checked };
+      if (!data.title || !data.body) { showMsg($('annMsg'), 'error', 'Judul dan isi wajib diisi.'); return; }
+      btn.disabled = true;
+      adminApi('annPost', data).then(function () {
+        $('annTitle').value = ''; $('annBody').value = ''; $('annUntil').value = ''; $('annImportant').checked = false;
+        showMsg($('annMsg'), 'success', 'Pengumuman terkirim.');
+        loadAnnList();
+        loadInbox();
+      }).catch(function (err) { showMsg($('annMsg'), 'error', err.message); })
+        .finally(function () { btn.disabled = false; });
+    });
+    $('annList').addEventListener('click', function (e) {
+      const b = e.target.closest('[data-ann-del]');
+      if (!b) return;
+      if (!confirm('Hapus pengumuman ini? Staff tidak akan melihatnya lagi.')) return;
+      b.disabled = true;
+      adminApi('annDelete', b.getAttribute('data-ann-del')).then(function () { loadAnnList(); loadInbox(); })
+        .catch(function (err) { b.disabled = false; toast(err.message); });
+    });
+
     // ---------- Role: Staff / Manager / Admin ----------
     function hasRole(r) { return !!(current && current.roles && current.roles.indexOf(r) !== -1); }
     function setApprBadge(n) {
@@ -3376,6 +3575,9 @@
       $('apprOpen').hidden = !!current && !mgr;
       $('adminOpen').hidden = !!current && !adm;
       $('dashOpen').hidden = !(mgr && !adm);
+      $('annOpen').hidden = !(mgr || adm);
+      $('bellBtn').hidden = !current;
+      if (!current) { inbox = null; $('homeAnn').hidden = true; setBell(0); }
       $('moreChange').hidden = !current;
       const label = adm && mgr ? 'Admin · Manager' : adm ? 'Admin' : mgr ? 'Manager' : '';
       $('pRole').hidden = !label;

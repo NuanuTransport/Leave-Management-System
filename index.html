@@ -777,6 +777,67 @@
       .login-logo { width: 112px; }
       .login-title { font-size: 21px; }
     }
+    /* ---------- Dashboard admin / manager ---------- */
+    .sv-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #FFF6DA; border: 1px solid #F0DE9E; color: #6B5300; border-radius: 12px; padding: 9px 12px; margin-bottom: 12px; font-size: 13px; font-weight: 600; }
+    .sv-bar[hidden] { display: none; }
+    .sv-bar button { border: 0; background: var(--canopy); color: #fff; border-radius: 9px; padding: 7px 11px; font-weight: 800; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+    .dash-hero { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; background: var(--canopy); color: #fff; border-radius: var(--radius); padding: 18px; margin-bottom: 12px; }
+    .dash-hero h2 { color: #fff; margin: 2px 0 6px; font-size: 21px; }
+    .dh-greet { color: #CFE0D5; font-size: 13px; font-weight: 700; }
+    .dh-sub { font-size: 12.5px; color: #CFE0D5; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .role-chip { background: #E8C766; color: #3A2E00; border-radius: 999px; padding: 2px 9px; font-weight: 800; font-size: 11.5px; }
+    .dh-mine { border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); color: #fff; border-radius: 10px; padding: 8px 10px; font-weight: 800; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 6px; }
+    @media (min-width: 700px) { .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .kpi { text-align: left; border: 0; background: var(--paper); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); cursor: pointer; font: inherit; }
+    .kpi b { display: block; font-size: 26px; line-height: 1.1; color: var(--canopy); font-variant-numeric: tabular-nums; }
+    .kpi span { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .kpi.warn b { color: #B07800; } .kpi.bad b { color: #B42318; }
+    .card.act-list { padding: 2px 0; overflow: hidden; }
+    .act-row { width: 100%; display: grid; grid-template-columns: 32px 1fr auto; gap: 10px; align-items: center; text-align: left; border: 0; border-bottom: 1px solid #EEF1EC; background: none; padding: 10px 14px; font: inherit; font-size: 13.5px; cursor: pointer; }
+    .act-row:last-child { border-bottom: 0; }
+    .act-row small { display: block; color: var(--muted); font-size: 12px; }
+    .act-ic { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: 15px; background: var(--fern-soft); }
+    .act-ic.warn { background: #FFF3C4; } .act-ic.bad { background: #FDE7E4; }
+    .card.team-today { padding: 4px 0; }
+    .tt-row { padding: 10px 16px; border-bottom: 1px solid #EEF1EC; }
+    .tt-row:last-child { border-bottom: 0; }
+    .tt-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+    .tt-head b { text-transform: capitalize; } .tt-head span { color: var(--muted); font-size: 12.5px; font-weight: 600; }
+    .tt-bar { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: #EEF1EC; margin: 6px 0; }
+    .tt-bar i { display: block; height: 100%; } .tt-bar .w { background: var(--fern); } .tt-bar .o { background: #C9D3C4; } .tt-bar .l { background: #E8C766; }
+    .tt-shifts { display: flex; flex-wrap: wrap; gap: 5px; }
+    .tt-shifts span { font-size: 11.5px; font-weight: 700; background: #F3F6F2; border-radius: 999px; padding: 2px 8px; }
+    .tt-shifts em { font-style: normal; color: var(--muted); font-weight: 600; }
+    .tt-shifts .lv { background: #FFF3C4; color: #6B5300; }
+    .up-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 9px 16px; border-bottom: 1px solid #EEF1EC; font-size: 13.5px; }
+    .up-row:last-child { border-bottom: 0; }
+    .up-date { color: var(--muted); font-weight: 700; font-size: 12.5px; }
+    .quick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+    .quick { position: relative; border: 0; background: var(--paper); border-radius: 14px; box-shadow: var(--shadow); padding: 12px 6px; font: inherit; font-size: 12.5px; font-weight: 800; color: var(--ink, #1E2B22); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .quick span { font-size: 20px; }
+    .quick .qb { position: absolute; top: 6px; right: 8px; background: #B42318; color: #fff; border-radius: 9px; font-size: 10.5px; min-width: 18px; height: 18px; line-height: 18px; }
+    /* Jadwal semua staff */
+    .team-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; }
+    .team-chips button { flex: none; border: 1px solid var(--line); background: #F6F8F5; border-radius: 999px; padding: 6px 11px; font-size: 12.5px; font-weight: 700; text-transform: capitalize; cursor: pointer; color: var(--canopy); }
+    .team-chips button[aria-pressed="true"] { background: var(--canopy); color: #fff; border-color: var(--canopy); }
+    .all-roster { max-height: 72vh; }
+    .all-roster .roster th.nm, .all-roster .roster td.nm { min-width: 140px; max-width: 140px; }
+    .roster thead th { position: sticky; top: 0; background: #fff; z-index: 2; }
+    .roster thead th.nm { z-index: 3; }
+    .roster th.we small { color: #B42318; }
+    .roster tr.team-row td { background: #EEF3EC; font-weight: 800; text-align: left; text-transform: capitalize; color: var(--canopy); }
+    .roster tr.team-row td.nm { background: #E3ECE0; }
+    .roster tr.team-row small { color: var(--muted); font-weight: 700; }
+    .tr-times { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: none; position: sticky; left: 150px; }
+    .roster td.a-ok, .roster td.a-late { position: relative; }
+    .roster td.a-ok::after, .roster td.a-late::after { content: ''; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: #2E9E5B; }
+    .roster td.a-late::after { background: #D92D20; }
+    .roster-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; font-size: 11.5px; color: var(--muted); }
+    .roster-legend .lg { display: inline-block; min-width: 22px; text-align: center; border-radius: 5px; padding: 1px 4px; font-weight: 800; font-size: 10.5px; }
+    .roster-legend .dot-ok, .roster-legend .dot-late { min-width: 7px; width: 7px; height: 7px; padding: 0; border-radius: 50%; background: #2E9E5B; margin-left: 6px; }
+    .roster-legend .dot-late { background: #D92D20; }
+    .roster-legend .c-work { background: #fff; border: 1px solid #DDE3DA; color: var(--ink, #1E2B22); } .roster-legend .c-off { background: #1E2B22; color: #fff; } .roster-legend .c-leave { background: #FFF3C4; color: #3A2E00; }
     .dir-search { display: block; width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); font-size: 15px; }
     .section-title small { font-weight: 600; color: var(--muted); font-size: 12px; margin-left: 4px; }
     .card.dir-list, .card.prof-list, .card.cele-card, .card.doc-cards { padding: 4px 0; overflow: hidden; }
@@ -1091,7 +1152,13 @@
     </header>
 
     <!-- ================= TAB: DATA KARYAWAN ================= -->
+    <!-- ================= DASHBOARD ADMIN / MANAGER ================= -->
+    <section class="panel" id="panel-dash" hidden>
+      <div id="dashBody"><div class="loading">Memuat dashboard…</div></div>
+    </section>
+
     <section class="panel" id="panel-data" role="tabpanel" aria-labelledby="tab-data">
+      <div class="sv-bar" id="staffViewBar" hidden><span>Beranda pribadi Anda (cuti, saldo, pengajuan)</span><button type="button" id="backToDash">‹ Dashboard</button></div>
 
       <div id="employeeArea" hidden>
         <article class="pass" aria-label="Kartu karyawan">
@@ -1201,8 +1268,21 @@
       <div id="schedNoEmployee" class="empty">Pilih karyawan dulu di Beranda untuk melihat jadwal.</div>
       <div id="schedArea" hidden>
         <div class="seg" role="group" aria-label="Pilih tampilan jadwal">
+          <button type="button" id="segAll" aria-pressed="false" hidden>Semua staff</button>
           <button type="button" id="segMine" aria-pressed="true">Jadwal saya</button>
           <button type="button" id="segTeam" aria-pressed="false">Kalender tim</button>
+        </div>
+
+        <div class="card" id="allCard" hidden>
+          <div class="sched-nav">
+            <button class="btn btn-ghost" type="button" id="allPrev" aria-label="Bulan sebelumnya">‹</button>
+            <div style="text-align:center"><strong id="allLabel">–</strong><div class="muted-sm" id="allSub"></div></div>
+            <button class="btn btn-ghost" type="button" id="allNext" aria-label="Bulan berikutnya">›</button>
+          </div>
+          <div class="team-chips" id="allTeams"></div>
+          <input type="search" id="allSearch" class="dir-search" placeholder="Cari nama staff" autocomplete="off">
+          <div class="roster-scroll all-roster" id="allTable"><div class="loading">Memuat…</div></div>
+          <div class="roster-legend"><span class="lg c-work">M1</span> masuk <span class="lg c-off">OFF</span> libur <span class="lg c-leave">AL</span> cuti/izin <span class="lg dot-ok"></span> absen tepat <span class="lg dot-late"></span> telat / tidak lengkap</div>
         </div>
 
         <div class="card sched-card" id="mineCard">
@@ -1825,7 +1905,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-14.14';
+    const APP_VERSION = '2026-12-14.16';
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
     // ==================================================
@@ -2026,7 +2106,8 @@
 
     // ---------- Tabs ----------
     function setTab(name) {
-      let nav = name;
+      if (name === 'data' && isMgmt() && !staffView) name = 'dash';
+      let nav = name === 'dash' ? 'data' : name;
       if ((name === 'approval' || name === 'admin') && $('tab-' + name).hidden) nav = 'more';
       if (name === 'inbox') nav = 'data';
       if (name === 'ann' || name === 'profile' || name === 'dir' || name === 'docs') nav = 'more';
@@ -2034,9 +2115,11 @@
         $('tab-' + t).setAttribute('aria-selected', String(nav === t));
       });
       document.querySelectorAll('.back-link').forEach(function (bl) { bl.hidden = nav !== 'more'; });
-      ['data', 'schedule', 'history', 'more', 'admin', 'approval', 'inbox', 'ann', 'profile', 'dir', 'docs'].forEach(function (t) {
+      ['data', 'schedule', 'history', 'more', 'admin', 'approval', 'inbox', 'ann', 'profile', 'dir', 'docs', 'dash'].forEach(function (t) {
         $('panel-' + t).hidden = name !== t;
       });
+      if (name === 'dash') loadDash();
+      $('staffViewBar').hidden = !(name === 'data' && isMgmt());
       if (name === 'profile') loadProfile();
       if (name === 'dir') loadDirectory(true);
       if (name === 'docs') loadDocs();
@@ -2049,7 +2132,7 @@
       try { window.scrollTo(0, 0); } catch (e) {}
     }
     ['data', 'schedule', 'history', 'more', 'approval', 'admin'].forEach(function (t) {
-      $('tab-' + t).addEventListener('click', function () { setTab(t); });
+      $('tab-' + t).addEventListener('click', function () { if (t === 'data') staffView = false; setTab(t); });
     });
     document.addEventListener('click', function (e) {
       const g = e.target.closest('[data-goto]');
@@ -2124,6 +2207,7 @@
       loginPick = null;
       $('employeeSearch').value = '';
       $('employeeSuggestions').hidden = true;
+      roleHint();
     }
     document.querySelectorAll('[data-login-role]').forEach(function (b) {
       b.addEventListener('click', function () { setLoginRole(b.getAttribute('data-login-role')); $('employeeSearch').focus(); });
@@ -2131,9 +2215,19 @@
     setLoginRole(loginRole);
     function loginList() {
       if (loginRole === 'staff') return employees;
-      const hasRoles = employees.some(function (e) { return Array.isArray(e.roles); });
-      if (!hasRoles) return employees; // data lama tanpa peran: tampilkan semua
       return employees.filter(function (e) { return (e.roles || []).indexOf(loginRole) !== -1; });
+    }
+    // Petunjuk jika daftar Manager / Admin kosong
+    function roleHint() {
+      if (!$('loginScreen') || current) return;
+      clearMsg($('searchMsg'));
+      if (loginRole === 'staff' || !employees.length) return;
+      const label = loginRole === 'manager' ? 'Manager' : 'Admin';
+      if (!employees.some(function (e) { return Array.isArray(e.roles); })) {
+        showMsg($('searchMsg'), 'error', 'Server belum diperbarui: tempel Code.gs terbaru lalu Deploy > Manage deployments > New version.');
+      } else if (!loginList().length) {
+        showMsg($('searchMsg'), 'info', 'Belum ada karyawan dengan Role ' + label + '. Isi kolom "Role" di sheet EMPLOYEE (tulis ' + label + ') untuk orang yang boleh masuk sebagai ' + label + ', lalu tekan ⟳.');
+      }
     }
     attachPicker($('employeeSearch'), $('employeeSuggestions'),
       function () { return loginList(); },
@@ -2252,6 +2346,7 @@
       return api('getActiveEmployees').then(function (list) {
         employees = list || [];
         lsSet('employees', employees);
+        try { roleHint(); } catch (e) {}
       }).catch(function (err) {
         if (employees.length) return; // pakai daftar tersimpan
         employeesError = err.message;
@@ -3368,17 +3463,34 @@
     let teamCache = {};
     let teamOffset = 0;
     let teamSel = 0;
+    let schedAllDefault = true;
     function showSchedulePanel() {
       $('schedNoEmployee').hidden = !!current;
       $('schedArea').hidden = !current;
+      const m = isMgmt();
+      $('segAll').hidden = !m;
+      $('segTeam').hidden = m;          // admin/manager: "Semua staff" menggantikan kalender satu tim
+      if (m && schedAllDefault) { schedAllDefault = false; setSegAll(); }
+      else if (!m && !$('allCard').hidden) setSeg(false);
+      else if (m && !$('allCard').hidden) loadAll(allOffset);
     }
     function setSeg(team) {
+      $('segAll').setAttribute('aria-pressed', 'false');
+      $('allCard').hidden = true;
       $('segMine').setAttribute('aria-pressed', String(!team));
       $('segTeam').setAttribute('aria-pressed', String(team));
       $('mineCard').hidden = team;
       $('teamCard').hidden = !team;
       if (team) loadTeam(teamOffset, true);
     }
+    function setSegAll() {
+      $('segAll').setAttribute('aria-pressed', 'true');
+      $('segMine').setAttribute('aria-pressed', 'false');
+      $('segTeam').setAttribute('aria-pressed', 'false');
+      $('mineCard').hidden = true; $('teamCard').hidden = true; $('allCard').hidden = false;
+      loadAll(allOffset);
+    }
+    $('segAll').addEventListener('click', setSegAll);
     $('segMine').addEventListener('click', function () { setSeg(false); });
     $('segTeam').addEventListener('click', function () { setSeg(true); });
     function loadTeam(offset, render) {
@@ -3995,6 +4107,7 @@
       $('refreshBtn').classList.add('spin');
       const jobs = [];
       if (window.checkAppUpdate) jobs.push(window.checkAppUpdate());
+      if (!current) jobs.push(loadEmployees());
       if (current) {
         const vis = function (id) { const el = $(id); return el && !el.hidden; };
         jobs.push(loadBalance(), loadCTBalance(), new Promise(function (res) { setTimeout(function () { res(loadInbox()); }, 600); }));
@@ -4012,6 +4125,8 @@
         if (!$('admOt').hidden) jobs.push(loadOtList());
       }
       if (!$('panel-ann').hidden && admin) jobs.push(loadAnnList());
+      if (!$('panel-dash').hidden) jobs.push(loadDash());
+      if (!$('allCard').hidden && isMgmt()) jobs.push(loadAll(allOffset));
       if (!$('panel-profile').hidden) jobs.push(loadProfile());
       if (current) jobs.push(loadDirectory(!$('panel-dir').hidden));
       if (!$('panel-docs').hidden) jobs.push(loadDocs());
@@ -4204,6 +4319,124 @@
         }));
     });
 
+    // ---------- Admin / Manager: mode dashboard ----------
+    let staffView = false;
+    function isMgmt() { return (sessionRole === 'manager' || sessionRole === 'admin') && !!admin && !!current; }
+    $('backToDash').addEventListener('click', function () { staffView = false; setTab('data'); });
+
+    let dashData = null;
+    function greet() { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; }
+    function loadDash() {
+      if (!isMgmt()) return Promise.resolve();
+      if (dashData) renderDash(dashData); else $('dashBody').innerHTML = '<div class="loading">Memuat dashboard…</div>';
+      return adminApi('adminHome').then(function (d) { dashData = d; if (!$('panel-dash').hidden) renderDash(d); })
+        .catch(function (err) {
+          if (!dashData) $('dashBody').innerHTML = '<div class="card"><p class="item-note">' + esc(/tidak diizinkan/i.test(err.message) ? 'Server belum diperbarui: tempel Code.gs terbaru lalu Deploy > New version.' : err.message) + '</p></div>';
+        });
+    }
+    function dashGo(action) {
+      if (action === 'duty' || action === 'leave' || action === 'ot' || action === 'report') { setTab('admin'); setAdmSeg(action); return; }
+      if (action === 'approval') { if (approver) setTab('approval'); else toast('Persetujuan dilakukan oleh manager (masuk sebagai Manager).'); return; }
+      if (action === 'attrep') { setTab('admin'); setAdmSeg('report'); setTimeout(function () { const b = $('attRepLoad'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300); return; }
+      if (action === 'mine') { staffView = true; setTab('data'); return; }
+      if (action === 'yesterday') { setTab('admin'); setAdmSeg('duty'); $('dutyDate').value = shiftDay(todayIso(), -1); loadDuty(); return; }
+      setTab(action);
+    }
+    function renderDash(d) {
+      const isAdm = sessionRole === 'admin';
+      const r = d.roster || {}, tt = r.totals || {}, y = d.yesterday || {}, p = d.pending || { count: 0, items: [] }, c = d.contracts || { count: 0, items: [] };
+      const kpi = function (n, label, act, tone) {
+        return '<button type="button" class="kpi' + (tone ? ' ' + tone : '') + '" data-dash="' + act + '"><b>' + n + '</b><span>' + label + '</span></button>';
+      };
+      const lateN = y.hasAttendance ? (y.late || []).length : '–';
+      let html = '<div class="dash-hero"><div><div class="dh-greet">' + greet() + ',</div><h2>' + esc(current.name) + '</h2>' +
+        '<div class="dh-sub"><span class="role-chip">' + (isAdm ? 'Admin' : 'Manager') + '</span>' + esc(d.todayLabel || '') + (r.holiday ? ' · <b>' + esc(r.holiday.name) + '</b>' : '') + '</div></div>' +
+        '<button type="button" class="dh-mine" data-dash="mine">Cuti saya ›</button></div>';
+      html += '<div class="kpi-grid">' +
+        kpi(r.found ? (tt.work || 0) : '–', 'Masuk hari ini', 'duty') +
+        kpi(r.found ? (tt.off || 0) + (tt.leave || 0) : '–', 'Libur & cuti hari ini', 'duty') +
+        kpi(p.count, 'Menunggu approval', 'approval', p.count ? 'warn' : '') +
+        kpi(lateN, 'Telat / tdk lengkap kemarin', 'yesterday', y.late && y.late.length ? 'bad' : '') + '</div>';
+      // Perlu tindakan
+      const act = [];
+      p.items.forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="approval"><span class="act-ic warn">⏳</span><span><b>' + esc(x.type) + '</b> · ' + esc(x.name) + '<small>Menunggu persetujuan</small></span><span class="action-arrow">›</span></button>'); });
+      if (isAdm) c.items.forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="docs"><span class="act-ic bad">📑</span><span><b>Kontrak ' + (x.expired ? 'sudah berakhir' : 'berakhir ' + x.days + ' hari lagi') + '</b> · ' + esc(x.name) + '<small>' + esc(x.date) + '</small></span><span class="action-arrow">›</span></button>'); });
+      (y.late || []).slice(0, 5).forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="yesterday"><span class="act-ic bad">⏰</span><span><b>' + esc(x.flag) + '</b> · ' + esc(x.name) + '<small>Kemarin · ' + esc(x.att) + '</small></span><span class="action-arrow">›</span></button>'); });
+      if (y.hasAttendance && y.noData) act.push('<button type="button" class="act-row" data-dash="yesterday"><span class="act-ic warn">❔</span><span><b>' + y.noData + ' staff tanpa data absen kemarin</b><small>Cek ABSEN_KONFIRMASI_TA di Sheet</small></span><span class="action-arrow">›</span></button>');
+      html += '<h3 class="section-title">Perlu tindakan</h3><div class="card act-list">' + (act.length ? act.join('') : '<p class="item-note" style="padding:14px 16px;margin:0">Tidak ada yang perlu ditindaklanjuti. 👍</p>') + '</div>';
+      // Hari ini per tim
+      html += '<div class="sec-row"><h3 class="section-title">Hari ini per tim</h3><button class="link-btn" type="button" data-dash="duty">On duty ›</button></div>';
+      if (!r.found) html += '<div class="card"><p class="item-note">' + esc(r.message || 'Jadwal hari ini belum tersedia.') + '</p></div>';
+      else html += '<div class="card team-today">' + (r.teams || []).map(function (t) {
+        const tot = t.work + t.off + t.leave.length + t.empty || 1;
+        return '<div class="tt-row"><div class="tt-head"><b>' + esc(t.team.toLowerCase()) + '</b><span>' + t.work + ' masuk · ' + t.off + ' libur · ' + t.leave.length + ' cuti</span></div>' +
+          '<div class="tt-bar"><i class="w" style="width:' + (t.work / tot * 100) + '%"></i><i class="o" style="width:' + (t.off / tot * 100) + '%"></i><i class="l" style="width:' + (t.leave.length / tot * 100) + '%"></i></div>' +
+          '<div class="tt-shifts">' + t.shifts.map(function (sh) { return '<span>' + esc(sh.code) + ' <b>' + sh.n + '</b>' + (sh.time ? ' <em>' + esc(sh.time) + '</em>' : '') + '</span>'; }).join('') +
+          t.leave.map(function (x) { return '<span class="lv">' + esc(x.code) + ' · ' + esc(x.name) + '</span>'; }).join('') + '</div></div>';
+      }).join('') + '</div>';
+      // Cuti 7 hari ke depan
+      html += '<h3 class="section-title">Cuti 7 hari ke depan</h3><div class="card act-list">' + ((d.upcoming || []).length ? d.upcoming.map(function (u) {
+        return '<div class="up-row"><span><b>' + esc(u.name) + '</b> <span class="pill ' + (u.type === 'SL' ? 'bad' : 'ok') + '">' + esc(u.type) + '</span></span><span class="up-date">' + esc(u.range) + '</span></div>';
+      }).join('') : '<p class="item-note" style="padding:14px 16px;margin:0">Belum ada cuti yang disetujui untuk 7 hari ke depan.</p>') + '</div>';
+      // Menu cepat
+      const quick = isAdm
+        ? [['duty', '🟢', 'On duty'], ['leave', '📝', 'Input cuti / DP'], ['ot', '⏱️', 'Lembur'], ['attrep', '📊', 'Rekap absen'], ['ann', '📣', 'Pengumuman'], ['docs', '📑', 'Data & kontrak']]
+        : [['approval', '✔️', 'Approval'], ['duty', '🟢', 'On duty'], ['attrep', '📊', 'Rekap absen'], ['report', '📈', 'Laporan'], ['ann', '📣', 'Pengumuman'], ['dir', '👥', 'Direktori']];
+      html += '<h3 class="section-title">Menu cepat</h3><div class="quick-grid">' + quick.map(function (q) {
+        return '<button type="button" class="quick" data-dash="' + q[0] + '"><span>' + q[1] + '</span>' + esc(q[2]) + (q[0] === 'approval' && p.count ? '<b class="qb">' + p.count + '</b>' : '') + '</button>';
+      }).join('') + '</div>';
+      $('dashBody').innerHTML = html;
+    }
+    $('dashBody').addEventListener('click', function (e) { const b = e.target.closest('[data-dash]'); if (b) dashGo(b.getAttribute('data-dash')); });
+
+    // ---------- Jadwal semua staff (admin / manager) ----------
+    let allOffset = 0, allData = null, allTeam = 'ALL';
+    function loadAll(offset) {
+      allOffset = offset;
+      if (!allData || allData.offset !== offset) $('allTable').innerHTML = '<div class="loading">Memuat…</div>';
+      return adminApi('adminRosterAll', offset).then(function (r) { allData = r; renderAll(); })
+        .catch(function (err) { $('allTable').innerHTML = '<p class="item-note" style="padding:10px">' + esc(/tidak diizinkan/i.test(err.message) ? 'Server belum diperbarui: Deploy > New version.' : err.message) + '</p>'; });
+    }
+    function renderAll() {
+      const r = allData;
+      if (!r) return;
+      $('allLabel').textContent = r.label;
+      $('allPrev').disabled = !r.hasPrev; $('allNext').disabled = !r.hasNext;
+      if (!r.found) { $('allSub').textContent = ''; $('allTeams').innerHTML = ''; $('allTable').innerHTML = '<p class="item-note" style="padding:10px">' + esc(r.message || 'Jadwal belum tersedia.') + '</p>'; return; }
+      const total = r.teams.reduce(function (a, t) { return a + t.rows.length; }, 0);
+      $('allSub').textContent = total + ' staff · ' + r.teams.length + ' tim';
+      $('allTeams').innerHTML = [['ALL', 'Semua']].concat(r.teams.map(function (t) { return [t.team, t.team.toLowerCase() + ' (' + t.rows.length + ')']; })).map(function (t) {
+        return '<button type="button" data-allteam="' + esc(t[0]) + '" aria-pressed="' + (allTeam === t[0]) + '">' + esc(t[1]) + '</button>';
+      }).join('');
+      const q = ($('allSearch').value || '').trim().toLowerCase();
+      const head = '<tr><th class="nm">Nama</th>' + r.days.map(function (d) {
+        return '<th class="' + (d.day === r.todayDay ? 'today' : '') + (d.holiday ? ' hol' : '') + (d.weekend ? ' we' : '') + '"' + (d.holiday ? ' title="' + esc(d.holiday.name) + '"' : '') + '>' + d.day + '<small>' + esc(d.holiday ? 'Libur' : d.dow) + '</small></th>';
+      }).join('') + '</tr>';
+      let body = '';
+      r.teams.forEach(function (t) {
+        if (allTeam !== 'ALL' && allTeam !== t.team) return;
+        const rows = t.rows.filter(function (m) { return !q || m.name.toLowerCase().indexOf(q) !== -1; });
+        if (!rows.length) return;
+        const times = Object.keys(t.shiftTimes || {}).map(function (k) { return k + ' ' + t.shiftTimes[k]; }).join(' · ');
+        body += '<tr class="team-row"><td class="nm" title="' + esc(times) + '">' + esc(t.team.toLowerCase()) + ' <small>' + rows.length + '</small></td><td colspan="' + r.days.length + '"><span class="tr-times">' + esc(times) + '</span></td></tr>';
+        body += rows.map(function (m) {
+          return '<tr><td class="nm" title="' + esc(m.name + ' · ' + (m.position || '')) + '">' + esc(m.name) + '</td>' + m.codes.map(function (c, i) {
+            const a = m.att[i];
+            return '<td class="' + codeKind(c) + (i + 1 === r.todayDay ? ' today' : '') + (a === 2 ? ' a-late' : a === 1 ? ' a-ok' : '') + '">' + esc(c || '·') + '</td>';
+          }).join('') + '</tr>';
+        }).join('');
+      });
+      $('allTable').innerHTML = body ? '<table class="roster"><thead>' + head + '</thead><tbody>' + body + '</tbody></table>' : '<p class="item-note" style="padding:10px">Tidak ada staff yang cocok.</p>';
+      if (r.todayDay && body) {
+        const sc = $('allTable'), th = sc.querySelectorAll('thead th')[r.todayDay], nm = sc.querySelector('thead th.nm');
+        if (th) sc.scrollLeft = Math.max(0, th.offsetLeft - (nm ? nm.offsetWidth : 140) - th.offsetWidth * 2);
+      }
+    }
+    $('allPrev').addEventListener('click', function () { loadAll(allOffset - 1); });
+    $('allNext').addEventListener('click', function () { loadAll(allOffset + 1); });
+    $('allSearch').addEventListener('input', renderAll);
+    $('allTeams').addEventListener('click', function (e) { const b = e.target.closest('[data-allteam]'); if (!b) return; allTeam = b.getAttribute('data-allteam'); renderAll(); });
+
     // ---------- Role: Staff / Manager / Admin ----------
     function hasRole(r) {
       if (!current || !current.roles) return false;
@@ -4232,6 +4465,7 @@
       if (!current) { $('homeCele').hidden = true; dirData = null; $('homeReqWrap').hidden = true; }
       $('bellBtn').hidden = !current;
       $('loginScreen').hidden = !!current;
+      $('tab-history').hidden = isMgmt();
       document.body.classList.toggle('logged-out', !current);
       if (!current) { inbox = null; $('homeAnn').hidden = true; setBell(0); }
       $('moreChange').hidden = !current;
@@ -4254,8 +4488,7 @@
         apprApi('approverPending').then(function (items) { setApprBadge((items || []).length); }).catch(function () {});
       }
       renderRoleUI();
-      if (landingRole === 'manager' && approver) { landingRole = ''; setTab('approval'); }
-      else if (landingRole === 'admin' && admin) { landingRole = ''; setTab('admin'); }
+      if ((landingRole === 'manager' || landingRole === 'admin') && admin) { landingRole = ''; staffView = false; dashData = null; schedAllDefault = true; setTab('data'); }
       else landingRole = '';
     }
     function endRoleSession() {
@@ -4265,6 +4498,7 @@
       current = null;
       sessionRole = 'staff';
       pendingRole = null;
+      staffView = false; dashData = null; allData = null; schedAllDefault = true;
       renderRoleUI();
     }
     $('dashOpen').addEventListener('click', function () { setTab('admin'); });

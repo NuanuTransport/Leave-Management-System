@@ -781,6 +781,12 @@
     .cal-d.hol { background: #FDF1EF; }
     .roster th.hol { color: #B42318; background: #FDF1EF; }
     .install-tip { font-size: 13px; color: var(--muted); padding: 0 16px 14px 72px; margin-top: -8px; }
+    .att { display: block; font-size: 12px; font-weight: 700; margin-top: 2px; }
+    .att-ok { color: var(--fern); }
+    .att-bad { color: #B42318; }
+    .person .att-t { color: var(--fern); }
+    .person.late { background: #FDF1EF; }
+    .person.late .att-t { color: #B42318; }
   </style>
 </head>
 
@@ -2776,7 +2782,9 @@
           return '<div class="sched-row k-' + d.kind + (d.today ? ' today' : '') + (d.weekend || d.holiday ? ' weekend' : '') + '"' + (d.today ? ' id="schedTodayRow"' : '') + '>' +
             '<span class="sched-date"><b>' + d.day + '</b>' + esc(d.dow) + '</span>' +
             '<span class="sched-code">' + esc(d.code || '–') + '</span>' +
-            '<span class="sched-info">' + esc(d.info) + (d.holiday ? '<span class="hol-tag">' + esc(d.holiday.name) + '</span>' : '') + '</span></div>';
+            '<span class="sched-info">' + esc(d.info) + (d.holiday ? '<span class="hol-tag">' + esc(d.holiday.name) + '</span>' : '') +
+            (d.att ? '<span class="att ' + (/telat|awal|tidak/i.test(d.att.status) ? 'att-bad' : 'att-ok') + '">Absen ' + esc(d.att.text) +
+              (d.att.status && d.att.status !== 'Tepat waktu' && d.att.status !== 'Hadir' ? ' · ' + esc(d.att.status) : '') + '</span>' : '') + '</span></div>';
         }).join('') + '</div>';
       }).catch(function (err) {
         $('schedLabel').textContent = 'Jadwal';
@@ -2792,8 +2800,9 @@
         .slice(0, 2).map(function (w) { return w[0].toUpperCase(); }).join('') || '?';
     }
     function personChip(p, kind) {
-      return '<span class="person ' + kind + '"><span class="av">' + esc(initials(p.name)) + '</span>' +
-        esc(p.self ? 'Kamu' : p.name.split(' ').slice(0, 3).join(' ')) + ' <small>' + esc(p.code) + '</small></span>';
+      return '<span class="person ' + kind + (p.flag ? ' late' : '') + '"><span class="av">' + esc(initials(p.name)) + '</span>' +
+        esc(p.self ? 'Kamu' : p.name.split(' ').slice(0, 3).join(' ')) + ' <small>' + esc(p.code) + '</small>' +
+        (p.att ? ' <small class="att-t">' + esc(p.att) + (p.flag ? ' · ' + esc(p.flag) : '') + '</small>' : '') + '</span>';
     }
     function setTodayShift(t, message) {
       if (!t) { $('todayCode').textContent = '–'; $('todayInfo').textContent = message || 'Belum ada jadwal hari ini.'; return; }
@@ -2990,7 +2999,8 @@
         $('dutyStats').innerHTML = '<div class="stat"><b>' + t.work + '</b><span>On duty</span></div>' +
           '<div class="stat"><b>' + t.leave + '</b><span>Cuti/izin</span></div>' +
           '<div class="stat"><b>' + t.off + '</b><span>Libur</span></div>' +
-          '<div class="stat"><b>' + t.empty + '</b><span>Belum diisi</span></div>';
+          '<div class="stat"><b>' + t.empty + '</b><span>Belum diisi</span></div>' +
+          (r.hasAttendance ? '<div class="stat" style="grid-column:span 4"><b>' + (t.late || 0) + '</b><span>Telat / pulang awal / absen tidak lengkap (data absen HR)</span></div>' : '');
         $('dutyTeams').innerHTML = r.teams.map(function (tm) {
           const keys = Object.keys(tm.shifts).sort(function (a, b) {
             const ta = tm.shiftTimes[a] || a, tb = tm.shiftTimes[b] || b; return ta < tb ? -1 : ta > tb ? 1 : 0;
@@ -3006,6 +3016,8 @@
             '<div class="duty-sec"><div class="today-label">Cuti / izin (' + tm.leave.length + ')</div>' + chipList(tm.leave, 'leave') + '</div>' +
             '<div class="duty-sec"><div class="today-label">Libur (' + tm.off.length + ')</div>' + chipList(tm.off, 'off') + '</div>' +
             (tm.empty.length ? '<div class="duty-sec"><div class="today-label">Belum diisi (' + tm.empty.length + ')</div>' + chipList(tm.empty, 'work') + '</div>' : '') +
+            (r.hasAttendance && tm.noData && tm.noData.length ? '<div class="duty-sec"><div class="today-label" style="color:#B42318">Jadwal masuk tapi tidak ada data absen (' + tm.noData.length + ')</div>' + chipList(tm.noData, 'work') +
+              '<p class="muted-sm" style="margin:6px 0 0">Jika memang tidak masuk, HR ketik <b>TA</b> di sel jadwalnya: saldo AL/DP langsung dipotong.</p></div>' : '') +
             '</div>';
         }).join('');
       }).catch(function (err) {

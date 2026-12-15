@@ -1,9 +1,9 @@
-// Service worker Cuti & Izin.
+// Service worker Leave Management System.
 // - Halaman (index.html) selalu diambil dari internet dulu (tanpa cache browser) supaya versi terbaru langsung terpakai;
 //   kalau sinyal hilang, versi tersimpan yang ditampilkan.
 // - Data dari server (Apps Script) TIDAK disimpan di sini.
-const CACHE = 'cuti-izin-v2';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'leave-mgmt-v3';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './nuanu-icon-192.png', './nuanu-icon-512.png', './nuanu-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).catch(function () {}));

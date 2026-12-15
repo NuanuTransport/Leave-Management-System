@@ -756,7 +756,7 @@
     .login-date { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; }
     .login .search-box { background: none; box-shadow: none; padding: 0; border-radius: 0; }
     .login .login-lbl { display: block; margin: 12px 0 6px; font-weight: 700; font-size: 14px; }
-    .login .role-seg { margin: 0; grid-template-columns: repeat(3, 1fr); }
+    .login .role-seg { margin: 0; grid-template-columns: repeat(4, 1fr); }
     .login .role-seg button { flex-direction: row; justify-content: center; gap: 6px; padding: 11px 4px; font-size: 14px; }
     .login .role-seg svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .login .role-seg button[aria-pressed="true"] { background: var(--canopy); color: #fff; }
@@ -1039,6 +1039,7 @@
     .roster td.c-leave { background: #FFF3C4; font-weight: 800; }
     .roster td.c-work { font-weight: 700; }
     .seg.seg-4 { grid-template-columns: repeat(4, 1fr); }
+    .seg.seg-3 { grid-template-columns: repeat(3, 1fr); }
     .seg.seg-4 button { font-size: 12.5px; padding: 9px 2px; }
     .duty-date { width: auto; margin: 4px 0 0; padding: 4px 8px; font-size: 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
     .duty-stats { grid-template-columns: repeat(4, 1fr); margin: 10px 0 0; }
@@ -1257,6 +1258,7 @@
               <button type="button" data-login-role="staff" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Staff</button>
               <button type="button" data-login-role="manager" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Manager</button>
               <button type="button" data-login-role="admin" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Admin</button>
+              <button type="button" data-login-role="hr" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 12h18"/></svg>HR</button>
             </div>
             <label for="employeeSearch" id="loginNameLabel" class="login-lbl">Nama</label>
             <div class="picker">
@@ -2159,7 +2161,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-15.1';
+    const APP_VERSION = '2026-12-15.2';
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
     // ==================================================
@@ -2461,8 +2463,8 @@
       $('loginPassBox').hidden = r === 'staff';
       $('loginPass').value = '';
       $('loginFoot').textContent = r === 'staff' ? 'Staff cukup ketik nama. Nama tidak ada di daftar? Hubungi HR / admin transport.'
-        : 'Hanya nama dengan Role ' + (r === 'manager' ? 'Manager' : 'Admin') + ' yang muncul. Lupa password? Hubungi Head of Transport.';
-      $('employeeSearch').placeholder = r === 'staff' ? 'Ketik nama atau ID karyawan' : r === 'manager' ? 'Ketik nama manager / SPV' : 'Ketik nama admin';
+        : 'Hanya nama dengan Role ' + (r === 'manager' ? 'Manager' : r === 'hr' ? 'HR' : 'Admin') + ' yang muncul. Lupa password? Hubungi Head of Transport.';
+      $('employeeSearch').placeholder = r === 'staff' ? 'Ketik nama atau ID karyawan' : r === 'manager' ? 'Ketik nama manager / SPV' : r === 'hr' ? 'Ketik nama tim HR' : 'Ketik nama admin';
       loginPick = null;
       $('employeeSearch').value = '';
       $('employeeSuggestions').hidden = true;
@@ -2481,7 +2483,7 @@
       if (!$('loginScreen') || current) return;
       clearMsg($('searchMsg'));
       if (loginRole === 'staff' || !employees.length) return;
-      const label = loginRole === 'manager' ? 'Manager' : 'Admin';
+      const label = loginRole === 'manager' ? 'Manager' : loginRole === 'hr' ? 'HR' : 'Admin';
       if (!employees.some(function (e) { return Array.isArray(e.roles); })) {
         showMsg($('searchMsg'), 'error', 'Server belum diperbarui: tempel Code.gs terbaru lalu Deploy > Manage deployments > New version.');
       } else if (!loginList().length) {
@@ -4591,7 +4593,8 @@
 
     // ---------- Admin / Manager: mode dashboard ----------
     let staffView = false;
-    function isMgmt() { return (sessionRole === 'manager' || sessionRole === 'admin') && !!admin && !!current; }
+    function isMgmt() { return (sessionRole === 'manager' || sessionRole === 'admin' || sessionRole === 'hr') && !!admin && !!current; }
+    function isHR() { return sessionRole === 'hr' && !!admin && !!admin.hr; }
     $('navLogout').addEventListener('click', function () { const b = $('changeEmployee'); if (b) b.click(); });
     $('backToDash').addEventListener('click', function () { staffView = false; setTab('data'); });
 
@@ -4626,7 +4629,8 @@
       setTab(action);
     }
     function renderDash(d) {
-      const isAdm = sessionRole === 'admin';
+      const isHrS = sessionRole === 'hr';
+      const isAdm = sessionRole === 'admin' || isHrS;
       const r = d.roster || {}, tt = r.totals || {}, y = d.yesterday || {}, p = d.pending || { count: 0, items: [] }, c = d.contracts || { count: 0, items: [] };
       const kpi = function (n, label, act, tone) {
         return '<button type="button" class="kpi' + (tone ? ' ' + tone : '') + '" data-dash="' + act + '"><b>' + n + '</b><span>' + label + '</span></button>';
@@ -4639,19 +4643,28 @@
 
       // ===== Kolom utama =====
       let main = '<div class="dash-hero"><div><div class="dh-greet">' + greet() + ',</div><h2>' + esc(current.name) + '</h2>' +
-        '<div class="dh-sub"><span class="role-chip">' + (isAdm ? 'Admin' : 'Manager') + '</span>' + esc(d.todayLabel || '') + (r.holiday ? ' · <b>' + esc(r.holiday.name) + '</b>' : '') + '</div></div>' +
+        '<div class="dh-sub"><span class="role-chip">' + (isHrS ? 'HR' : isAdm ? 'Admin' : 'Manager') + '</span>' + esc(d.todayLabel || '') + (r.holiday ? ' · <b>' + esc(r.holiday.name) + '</b>' : '') + '</div></div>' +
         '<button type="button" class="dh-mine" data-dash="mine">Cuti saya ›</button></div>';
       main += '<div class="emp-search"><input type="search" id="dashSearch" placeholder="🔍  Cari karyawan (nama / posisi)" autocomplete="off" value="' + esc(dashQuery) + '"><div id="dashSearchRes"></div></div>';
       main += '<div class="kpi-grid">' +
         kpi(r.found ? (tt.work || 0) : '–', 'Masuk hari ini', 'duty') +
         kpi(r.found ? (tt.off || 0) + (tt.leave || 0) : '–', 'Libur & cuti hari ini', 'duty') +
-        kpi(p.count, 'Menunggu approval', 'approval', p.count ? 'warn' : '') +
+        (isHrS ? kpi(d.hr ? d.hr.active : '–', 'Karyawan aktif', 'dir') : kpi(p.count, 'Menunggu approval', 'approval', p.count ? 'warn' : '')) +
         kpi(lateN, 'Telat / tdk lengkap kemarin', 'yesterday', y.late && y.late.length ? 'bad' : '') + '</div>';
       const act = [];
-      p.items.forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="approval"><span class="act-ic warn">⏳</span><span><b>' + esc(x.type) + '</b> · ' + esc(x.name) + '<small>Menunggu persetujuan</small></span><span class="action-arrow">›</span></button>'); });
+      if (!isHrS) p.items.forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="approval"><span class="act-ic warn">⏳</span><span><b>' + esc(x.type) + '</b> · ' + esc(x.name) + '<small>Menunggu persetujuan</small></span><span class="action-arrow">›</span></button>'); });
       (y.late || []).slice(0, 5).forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="yesterday"><span class="act-ic bad">⏰</span><span><b>' + esc(x.flag) + '</b> · ' + esc(x.name) + '<small>Kemarin · ' + esc(x.att) + '</small></span><span class="action-arrow">›</span></button>'); });
       ((d.resign || {}).pending || []).forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="offb"><span class="act-ic warn">🚪</span><span><b>Pengajuan resign</b> · ' + esc(x.name) + '<small>Hari terakhir ' + esc(x.lastText) + '</small></span><span class="action-arrow">›</span></button>'); });
       if (y.hasAttendance && y.noData) act.push('<button type="button" class="act-row" data-dash="yesterday"><span class="act-ic warn">❔</span><span><b>' + y.noData + ' staff tanpa data absen kemarin</b><small>Cek ABSEN_KONFIRMASI_TA di Sheet</small></span><span class="action-arrow">›</span></button>');
+      if (isHrS && d.hr) {
+        const h = d.hr;
+        const st = function (ok, t, sub, act) { return '<button type="button" class="act-row" data-dash="' + act + '"><span class="act-ic ' + (ok ? '' : 'warn') + '">' + (ok ? '✅' : '⏳') + '</span><span><b>' + t + '</b><small>' + sub + '</small></span><span class="action-arrow">›</span></button>'; };
+        main += card('Tugas HR · ' + esc(h.prevLabel), '<div class="card act-list">' +
+          st(!!h.absen, h.absen ? 'Absen fingerprint sudah diproses' : 'Absen fingerprint belum diproses', h.absen ? esc(h.absen.at) + (h.absen.by ? ' · ' + esc(h.absen.by) : '') : 'Tempel data mesin di tab ABSEN_IMPORT lalu menu 🕘 Absen > Proses absen', 'attrep') +
+          st(!h.taPending, h.taPending ? h.taPending + ' kandidat TA belum dikonfirmasi' : 'Konfirmasi TA selesai', h.taPending ? 'Tab ABSEN_KONFIRMASI_TA: centang yang memang tidak masuk, lalu Tandai TA' : 'Tidak ada yang menunggu', 'attrep') +
+          st(h.slipCount > 0, h.slipCount ? 'Slip gaji terbit untuk ' + h.slipCount + ' dari ' + h.active + ' staff' : 'Slip gaji ' + esc(h.prevLabel) + ' belum diisi', h.slipCount ? 'Tab SLIP_GAJI' : 'Isi tab SLIP_GAJI (periode ' + esc(h.prevLabel) + ')', 'slip') +
+          '</div>');
+      }
       main += card('Perlu tindakan', '<div class="card act-list">' + (act.length ? act.join('') : empty('Tidak ada yang perlu ditindaklanjuti. 👍')) + '</div>');
       main += card('Hari ini per tim', !r.found ? '<div class="card"><p class="item-note">' + esc(r.message || 'Jadwal hari ini belum tersedia.') + '</p></div>' :
         '<div class="card team-today">' + (r.teams || []).map(function (t) {
@@ -4702,7 +4715,9 @@
       ((d.resign || {}).active || []).forEach(function (x) { cp.push('<div class="up-row"><span><b>' + esc(x.name) + '</b><small class="up-team">Resign · hari terakhir ' + esc(x.lastText) + ' · checklist ' + x.done + '/' + x.total + '</small></span><span class="pill warn">' + (x.days !== null && x.days >= 0 ? x.days + ' hari' : 'Lewat') + '</span></div>'); });
       side += card('Kontrak, probation &amp; sertifikat <small>' + cp.length + '</small>', '<div class="card act-list">' + (cp.length ? cp.join('') : empty('Tidak ada kontrak atau probation yang perlu dipantau.')) + '</div>', isAdm ? ['docs', 'Kelola'] : null);
       // Menu cepat
-      const quick = isAdm
+      const quick = isHrS
+        ? [['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['slip', '💵', 'Slip gaji'], ['docs', '📑', 'Data & kontrak'], ['train', '🎓', 'Pelatihan'], ['offb', '🚪', 'Resign'], ['leave', '📝', 'Input cuti / DP'], ['ann', '📣', 'Pengumuman'], ['dir', '👥', 'Direktori']]
+        : isAdm
         ? [['duty', '🟢', 'On duty'], ['leave', '📝', 'Input cuti / DP'], ['ot', '⏱️', 'Lembur'], ['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['ann', '📣', 'Pengumuman'], ['docs', '📑', 'Data & kontrak'], ['train', '🎓', 'Pelatihan'], ['offb', '🚪', 'Resign']]
         : [['approval', '✔️', 'Approval'], ['duty', '🟢', 'On duty'], ['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['ann', '📣', 'Pengumuman'], ['offb', '🚪', 'Resign']];
       side += card('Menu cepat', '<div class="quick-grid">' + quick.map(function (q) {
@@ -4869,7 +4884,7 @@
           '<label for="slipPinIn">PIN</label><input type="password" id="slipPinIn" inputmode="numeric" maxlength="6" placeholder="••••••" style="letter-spacing:.3em;font-size:20px">' +
           '<button class="btn btn-primary" type="button" id="slipPinBtn">Buka slip gaji</button><div class="msg" id="slipMsg"></div>' +
           '<p class="muted-sm" style="margin-top:10px">Belum punya PIN? Hubungi HR / admin transport.</p></div>' +
-          (sessionRole === 'admin' && admin ? '<div class="card"><h2>Admin: ringkasan slip gaji</h2><p>Lihat periode yang sudah diisi HR di tab SLIP_GAJI.</p><button class="btn btn-ghost" type="button" id="slipAdminBtn">Lihat ringkasan</button><div id="slipAdmin"></div></div>' : '');
+          (isHR() ? '<div class="card"><h2>HR: ringkasan slip gaji</h2><p>Lihat periode yang sudah diisi HR di tab SLIP_GAJI.</p><button class="btn btn-ghost" type="button" id="slipAdminBtn">Lihat ringkasan</button><div id="slipAdmin"></div></div>' : '');
         return;
       }
       if (slipView) { $('slipBody').innerHTML = slipHtml(slipView); return; }
@@ -4971,7 +4986,8 @@
     }
     function renderOffb() {
       const items = (offbData && offbData.items) || [];
-      const isAdm = sessionRole === 'admin' || (admin && !admin.reportOnly);
+      const isAdm = sessionRole === 'admin' || sessionRole === 'hr' || (admin && !admin.reportOnly);
+      const canDecide = sessionRole !== 'hr';
       if (!items.length) { $('offbBody').innerHTML = '<div class="card"><p class="item-note">Belum ada pengajuan resign.</p></div>'; return; }
       $('offbBody').innerHTML = '<div class="card dir-list">' + items.map(function (x) {
         const st = RS_ST[x.status] || ['', x.status];
@@ -4982,7 +4998,8 @@
             '<div class="prof-row"><span>Alasan</span><b>' + esc(x.reason) + '</b></div>' + (x.note ? '<div class="prof-row"><span>Catatan</span><b>' + esc(x.note) + '</b></div>' : '') +
             (x.al !== undefined ? '<div class="prof-row"><span>Sisa cuti</span><b>AL ' + esc(numText(x.al)) + ' · DP ' + esc(numText(x.dp)) + '</b></div>' : '') +
             (x.by ? '<div class="prof-row"><span>Diproses oleh</span><b>' + esc(x.by) + '</b></div>' : '');
-          if (x.status === 'PENDING') body += '<label>Alasan jika ditolak</label><input type="text" id="offbReason" maxlength="200"><div class="row-2"><button class="btn btn-ghost btn-danger-text" type="button" data-offb-dec="REJECTED" data-id="' + esc(x.id) + '">Tolak</button><button class="btn btn-primary" type="button" data-offb-dec="APPROVED" data-id="' + esc(x.id) + '">Setujui</button></div>';
+          if (x.status === 'PENDING' && !canDecide) body += '<p class="muted-sm" style="margin-top:10px">Menunggu persetujuan manager / admin transport.</p>';
+          if (x.status === 'PENDING' && canDecide) body += '<label>Alasan jika ditolak</label><input type="text" id="offbReason" maxlength="200"><div class="row-2"><button class="btn btn-ghost btn-danger-text" type="button" data-offb-dec="REJECTED" data-id="' + esc(x.id) + '">Tolak</button><button class="btn btn-primary" type="button" data-offb-dec="APPROVED" data-id="' + esc(x.id) + '">Setujui</button></div>';
           if (x.status === 'APPROVED') {
             body += '<h4 style="margin:12px 0 4px">Checklist offboarding (' + x.checkDone + '/' + x.checkTotal + ')</h4>' + x.items.map(function (it, k) {
               return '<label class="check-line"><input type="checkbox" data-chk="' + k + '" data-id="' + esc(x.id) + '"' + (x.check[k] ? ' checked' : '') + (isAdm ? '' : ' disabled') + '> ' + esc(it) + '</label>';
@@ -5135,54 +5152,55 @@
       $('apprBadge').textContent = n > 99 ? '99+' : String(n || '');
     }
     function renderRoleUI() {
-      const mgr = hasRole('manager'), adm = hasRole('admin');
+      const mgr = hasRole('manager'), adm = hasRole('admin'), hr = hasRole('hr');
       $('tab-approval').hidden = !mgr;
-      $('tab-admin').hidden = !adm;
+      $('tab-admin').hidden = !(adm || hr);
       const n = document.querySelectorAll('.bottom-nav .bn:not([hidden])').length;
       document.querySelector('.bottom-nav').style.setProperty('--nav-n', n);
       // Menu Lainnya: tanpa karyawan terpilih, tetap ada pintu masuk PIN/password (misal akun Call Center)
       $('apprOpen').hidden = !!current && !mgr;
       $('adminOpen').hidden = !!current && !adm;
       $('dashOpen').hidden = !(mgr && !adm);
-      $('annOpen').hidden = !(mgr || adm || (admin && !admin.reportOnly));
+      $('annOpen').hidden = !(mgr || adm || hr || (admin && !admin.reportOnly));
       $('inboxOpen').hidden = !current;
       $('profOpen').hidden = !current;
       $('dirOpen').hidden = !current;
-      $('docsOpen').hidden = !(adm || (admin && !admin.reportOnly));
+      $('docsOpen').hidden = !(adm || hr || (admin && !admin.reportOnly));
       $('slipOpen').hidden = !current;
       $('resignOpen').hidden = !current || isMgmt();
-      $('offbOpen').hidden = !(mgr || adm);
-      $('trainOpen').hidden = !(adm || (admin && !admin.reportOnly));
+      $('offbOpen').hidden = !(mgr || adm || hr);
+      $('trainOpen').hidden = !(adm || hr || (admin && !admin.reportOnly));
       if (!current) { slipPin = ''; slipData = null; }
       if (!current) { $('homeCele').hidden = true; dirData = null; $('homeReqWrap').hidden = true; }
       $('bellBtn').hidden = !current;
       $('loginScreen').hidden = !!current;
       $('navUser').hidden = !current;
-      if (current) { $('navAv').textContent = initials(current.name); $('navName').textContent = current.name; $('navRole').textContent = sessionRole === 'admin' ? 'Admin' : sessionRole === 'manager' ? 'Manager' : (current.position || 'Staff'); }
+      if (current) { $('navAv').textContent = initials(current.name); $('navName').textContent = current.name; $('navRole').textContent = sessionRole === 'admin' ? 'Admin' : sessionRole === 'manager' ? 'Manager' : sessionRole === 'hr' ? 'HR' : (current.position || 'Staff'); }
       $('tab-history').hidden = isMgmt();
       document.body.classList.toggle('logged-out', !current);
       if (!current) { inbox = null; $('homeAnn').hidden = true; setBell(0); }
       $('moreChange').hidden = !current;
-      const label = adm ? 'Admin' : mgr ? 'Manager' : '';
+      const label = adm ? 'Admin' : hr ? 'HR' : mgr ? 'Manager' : '';
       $('pRole').hidden = !label;
       $('pRole').textContent = label;
     }
     function startRoleSession() {
       renderRoleUI();
       if (approver && approver.fromRole && !hasRole('manager')) { approver = null; saveApprover(); }
-      if (admin && admin.fromRole && !hasRole('admin') && !(admin.reportOnly && hasRole('manager'))) { admin = null; saveAdmin(); }
-      if (!hasRole('manager') && !hasRole('admin')) return;
+      if (admin && admin.fromRole && !hasRole('admin') && !(admin.reportOnly && hasRole('manager')) && !(admin.hr && hasRole('hr'))) { admin = null; saveAdmin(); }
+      if (!hasRole('manager') && !hasRole('admin') && !hasRole('hr')) return;
       if (!pendingRole || pendingRole.id !== current.id) return;
       const r = pendingRole.data;
       pendingRole = null;
       if (r.approverToken) { approver = { token: r.approverToken, name: r.name, fromRole: true }; saveApprover(); }
       if (r.adminToken) { admin = { token: r.adminToken, name: r.name, fromRole: true }; saveAdmin(); }
+      else if (r.hrToken) { admin = { token: r.hrToken, name: r.name, fromRole: true, hr: true }; saveAdmin(); }
       else if (r.reportToken) { admin = { token: r.reportToken, name: r.name, fromRole: true, reportOnly: true }; saveAdmin(); }
       if (r.approverToken) {
         apprApi('approverPending').then(function (items) { setApprBadge((items || []).length); }).catch(function () {});
       }
       renderRoleUI();
-      if ((landingRole === 'manager' || landingRole === 'admin') && admin) { landingRole = ''; staffView = false; dashData = null; schedAllDefault = true; setTab('data'); }
+      if ((landingRole === 'manager' || landingRole === 'admin' || landingRole === 'hr') && admin) { landingRole = ''; staffView = false; dashData = null; schedAllDefault = true; setTab('data'); }
       else landingRole = '';
     }
     function endRoleSession() {
@@ -5376,16 +5394,18 @@
       $('adminArea').hidden = !on;
       if (on) {
         $('adminWho').textContent = admin.name;
-        const reportOnly = !!admin.reportOnly;
+        const reportOnly = !!admin.reportOnly, hrOnly = !!admin.hr;
         $('admSeg').hidden = false;
         $('admSegLeave').hidden = reportOnly;
-        $('admSegOt').hidden = reportOnly;
-        $('admSeg').classList.toggle('seg-4', !reportOnly);
+        $('admSegOt').hidden = reportOnly || hrOnly;     // lembur = operasional admin transport
+        $('admSeg').classList.toggle('seg-4', !reportOnly && !hrOnly);
+        $('admSeg').classList.toggle('seg-3', hrOnly);
+        if (hrOnly && !$('admOt').hidden) setAdmSeg('report');
         $('adminLogoutBtn').hidden = !!admin.fromRole;
         if (reportOnly) setAdmSeg('report');
         if (!$('otDate').value) $('otDate').value = todayIso();
         $('otDate').max = todayIso();
-        if (!reportOnly) loadOtList();
+        if (!reportOnly && !hrOnly) loadOtList();
         if (!$('repMonth').value) $('repMonth').value = todayIso().slice(0, 7);
         loadReport();
       }

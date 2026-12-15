@@ -867,6 +867,38 @@
       body.wide .bottom-nav { max-width: 1180px; }
       .dash-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: start; }
     }
+    .mini-btn { border: 1px dashed var(--fern); background: #F6FAF7; color: var(--canopy); border-radius: 8px; padding: 4px 9px; font-weight: 800; font-size: 12px; cursor: pointer; }
+    .mini-link { border: 0; background: none; color: #B42318; font-weight: 700; font-size: 12px; cursor: pointer; padding: 2px 4px; }
+    .chk { padding: 7px 0; border-bottom: 1px solid #EEF1EC; font-size: 14px; color: var(--muted); }
+    .chk.on { color: #1F6B3A; font-weight: 700; }
+    .offb-detail { padding: 4px 14px 14px; border-bottom: 1px solid #EEF1EC; }
+    .offb-detail .prof-row { padding: 8px 0; }
+    .slip-doc { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin-bottom: 12px; }
+    .sl-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--canopy); padding-bottom: 12px; margin-bottom: 12px; }
+    .sl-logo { width: 96px; height: auto; }
+    .sl-head div { text-align: right; } .sl-head b { display: block; font-size: 16px; letter-spacing: .08em; color: var(--canopy); } .sl-head span { font-size: 13px; color: var(--muted); font-weight: 700; }
+    .sl-who { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin-bottom: 8px; }
+    .sl-who span { display: block; font-size: 11.5px; color: var(--muted); font-weight: 700; } .sl-who b { font-size: 14px; }
+    .slip-doc h4 { margin: 14px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    .sl-row { display: flex; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #E4E9E2; font-size: 14px; }
+    .sl-row b { font-variant-numeric: tabular-nums; }
+    .sl-sub { border-bottom: 0; font-weight: 700; color: var(--canopy); }
+    .sl-thp { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--canopy); color: #fff; border-radius: 12px; padding: 12px 14px; margin-top: 14px; }
+    .sl-thp b { font-size: 20px; }
+    .sl-note { font-size: 13px; margin: 10px 0 0; } .sl-foot { font-size: 11px; color: var(--muted); margin: 12px 0 0; }
+    .slip-per { border-bottom: 1px solid #EEF1EC; padding: 8px 0; } .slip-per summary { cursor: pointer; font-size: 14px; }
+    #trainFormCard summary { cursor: pointer; padding: 2px 0; } #trainFormCard[open] summary { margin-bottom: 8px; }
+    .hr-h { margin: 14px 0 4px; font-size: 13px; color: var(--muted); }
+    .vbars { display: flex; align-items: flex-end; gap: 6px; height: 124px; padding: 4px 0; overflow-x: auto; }
+    .vb { flex: 1; min-width: 28px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; }
+    .vb i { display: block; width: 70%; max-width: 30px; background: var(--fern); border-radius: 5px 5px 0 0; }
+    .vb b { font-size: 11px; font-variant-numeric: tabular-nums; } .vb span { font-size: 10.5px; color: var(--muted); font-weight: 700; }
+    @media print {
+      body.printing-slip * { visibility: hidden !important; }
+      body.printing-slip #slipDoc, body.printing-slip #slipDoc * { visibility: visible !important; }
+      body.printing-slip #slipDoc { position: absolute; left: 0; top: 0; width: 100%; box-shadow: none; }
+      .no-print { display: none !important; }
+    }
     .dir-search { display: block; width: 100%; box-sizing: border-box; margin: 0 0 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); font-size: 15px; }
     .section-title small { font-weight: 600; color: var(--muted); font-size: 12px; margin-left: 4px; }
     .card.dir-list, .card.prof-list, .card.cele-card, .card.doc-cards { padding: 4px 0; overflow: hidden; }
@@ -1400,6 +1432,26 @@
           <span class="menu-text"><strong>Data &amp; kontrak staff</strong><span>Kontrak yang akan berakhir, ubah data staff</span></span>
           <span class="action-arrow" aria-hidden="true">›</span>
         </button>
+        <button class="menu-item" type="button" id="slipOpen" data-goto="slip" hidden>
+          <span class="menu-ic" aria-hidden="true">💵</span>
+          <span class="menu-text"><strong>Slip gaji</strong><span>Lihat &amp; cetak slip gaji (perlu PIN)</span></span>
+          <span class="action-arrow" aria-hidden="true">›</span>
+        </button>
+        <button class="menu-item" type="button" id="trainOpen" data-goto="train" hidden>
+          <span class="menu-ic" aria-hidden="true">🎓</span>
+          <span class="menu-text"><strong>Pelatihan &amp; sertifikat</strong><span>Catat training, sertifikat &amp; masa berlaku</span></span>
+          <span class="action-arrow" aria-hidden="true">›</span>
+        </button>
+        <button class="menu-item" type="button" id="offbOpen" data-goto="offb" hidden>
+          <span class="menu-ic" aria-hidden="true">🚪</span>
+          <span class="menu-text"><strong>Resign &amp; offboarding</strong><span>Persetujuan resign &amp; checklist keluar</span></span>
+          <span class="action-arrow" aria-hidden="true">›</span>
+        </button>
+        <button class="menu-item" type="button" id="resignOpen" data-goto="resign" hidden>
+          <span class="menu-ic" aria-hidden="true">📄</span>
+          <span class="menu-text"><strong>Pengajuan resign</strong><span>Ajukan pengunduran diri &amp; lihat statusnya</span></span>
+          <span class="action-arrow" aria-hidden="true">›</span>
+        </button>
         <button class="menu-item" type="button" id="apprOpen">
           <span class="menu-ic" aria-hidden="true">✔</span>
           <span class="menu-text"><strong>Approval</strong><span>Setujui atau tolak pengajuan (manager/SPV)</span></span>
@@ -1458,6 +1510,55 @@
       <input type="search" id="docsSearch" placeholder="Cari nama" autocomplete="off" class="dir-search">
       <div class="msg" id="docsMsg"></div>
       <div id="docsBody"><div class="loading">Memuat…</div></div>
+    </section>
+
+    <!-- ================= SLIP GAJI ================= -->
+    <section class="panel" id="panel-slip" hidden>
+      <button class="back-link" type="button" data-goto="more">‹ Lainnya</button>
+      <h2 class="page-title">Slip gaji</h2>
+      <div id="slipBody"></div>
+    </section>
+
+    <!-- ================= PENGAJUAN RESIGN (STAFF) ================= -->
+    <section class="panel" id="panel-resign" hidden>
+      <button class="back-link" type="button" data-goto="more">‹ Lainnya</button>
+      <h2 class="page-title">Pengajuan resign</h2>
+      <div id="resignBody"><div class="loading">Memuat…</div></div>
+    </section>
+
+    <!-- ================= RESIGN & OFFBOARDING (ADMIN / MANAGER) ================= -->
+    <section class="panel" id="panel-offb" hidden>
+      <button class="back-link" type="button" data-goto="more">‹ Lainnya</button>
+      <h2 class="page-title">Resign &amp; offboarding</h2>
+      <div class="msg" id="offbMsg"></div>
+      <div id="offbBody"><div class="loading">Memuat…</div></div>
+    </section>
+
+    <!-- ================= PELATIHAN & SERTIFIKAT (ADMIN) ================= -->
+    <section class="panel" id="panel-train" hidden>
+      <button class="back-link" type="button" data-goto="more">‹ Lainnya</button>
+      <h2 class="page-title">Pelatihan &amp; sertifikat</h2>
+      <details class="card" id="trainFormCard">
+        <summary><b>+ Tambah pelatihan / sertifikat</b></summary>
+        <label for="trTitle">Nama pelatihan</label><input type="text" id="trTitle" maxlength="120" placeholder="Contoh: K3 Kendaraan Listrik">
+        <div class="row-2">
+          <div><label for="trProvider">Penyelenggara</label><input type="text" id="trProvider" maxlength="80" placeholder="Contoh: Disnaker / internal"></div>
+          <div><label for="trDate">Tanggal pelatihan</label><input type="date" id="trDate"></div>
+        </div>
+        <div class="row-2">
+          <div><label for="trCert">No sertifikat (opsional)</label><input type="text" id="trCert" maxlength="40"></div>
+          <div><label for="trUntil">Berlaku s.d. (opsional)</label><input type="date" id="trUntil"></div>
+        </div>
+        <label for="trNote">Catatan</label><input type="text" id="trNote" maxlength="200">
+        <label for="trPeopleSearch">Peserta (bisa lebih dari satu)</label>
+        <div class="picker"><input type="text" id="trPeopleSearch" autocomplete="off" placeholder="Ketik nama lalu pilih"><div class="suggestions" id="trPeopleSuggestions" role="listbox" hidden></div></div>
+        <div class="ann-people" id="trPeople"></div>
+        <button class="btn btn-primary" type="button" id="trSave">Simpan</button>
+        <div class="msg" id="trMsg"></div>
+      </details>
+      <div class="seg" style="margin:12px 0 10px"><button type="button" id="trSegAlert" aria-pressed="true">Perlu perhatian</button><button type="button" id="trSegAll" aria-pressed="false">Semua</button></div>
+      <input type="search" id="trSearch" class="dir-search" placeholder="Cari nama staff atau pelatihan" autocomplete="off">
+      <div id="trainBody"><div class="loading">Memuat…</div></div>
     </section>
 
     <!-- ================= KOTAK MASUK ================= -->
@@ -1617,6 +1718,14 @@
             <div id="repBody"><div class="loading">Memuat…</div></div>
           </div>
           <div class="card">
+            <h2>Laporan HR (tren)</h2>
+            <p>Jumlah karyawan, masuk/keluar, turnover, cuti, sakit, telat, TA, dan lembur per bulan.</p>
+            <div class="seg seg-sm" style="margin-bottom:10px"><button type="button" id="hrM6" aria-pressed="true">6 bulan</button><button type="button" id="hrM12" aria-pressed="false">12 bulan</button></div>
+            <button class="btn btn-primary" type="button" id="hrLoad">Tampilkan laporan HR</button>
+            <div class="msg" id="hrMsg"></div>
+            <div id="hrBody"></div>
+          </div>
+          <div class="card">
             <h2>Rekap absen bulanan</h2>
             <p>Per staff untuk bulan yang dipilih di atas: hadir, telat, pulang awal, TA, cuti, jam kerja, lembur. Data dari jam absen yang diimpor HR.</p>
             <button class="btn btn-primary" type="button" id="attRepLoad">Tampilkan rekap absen</button>
@@ -1676,6 +1785,29 @@
   </main>
 
   <!-- ================= FORM: CUTI ================= -->
+  <dialog class="sheet" id="sheet-corr" aria-labelledby="corrTitle">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <h2 id="corrTitle">Koreksi absen</h2>
+        <button class="sheet-close" type="button" data-close aria-label="Tutup">✕</button>
+      </div>
+      <p class="sheet-sub" id="corrSub"></p>
+      <div class="row-2">
+        <div><label for="corrShift">Shift</label><select id="corrShift"></select></div>
+        <div><label for="corrReason">Alasan</label><select id="corrReason"></select></div>
+      </div>
+      <div class="row-2">
+        <div><label for="corrIn">Jam masuk</label><input type="time" id="corrIn"></div>
+        <div><label for="corrOut">Jam pulang</label><input type="time" id="corrOut"></div>
+      </div>
+      <label for="corrNote">Keterangan</label>
+      <textarea id="corrNote" placeholder="Contoh: lupa scan pulang karena antar tamu ke bandara"></textarea>
+      <div class="field-hint">Disetujui manager di menu Approval. Jika hari itu sudah dipotong AL/DP karena TA, saldonya dikembalikan.</div>
+      <button class="btn btn-primary" type="button" id="corrSubmit">Kirim koreksi</button>
+      <div class="msg" id="corrMsg"></div>
+    </div>
+  </dialog>
+
   <dialog class="sheet" id="sheet-leave" aria-labelledby="leaveTitle">
     <div class="sheet-inner">
       <div class="sheet-head">
@@ -1934,7 +2066,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-14.17';
+    const APP_VERSION = '2026-12-14.18';
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
     // ==================================================
@@ -2139,14 +2271,18 @@
       let nav = name === 'dash' ? 'data' : name;
       if ((name === 'approval' || name === 'admin') && $('tab-' + name).hidden) nav = 'more';
       if (name === 'inbox') nav = 'data';
-      if (name === 'ann' || name === 'profile' || name === 'dir' || name === 'docs') nav = 'more';
+      if (['ann', 'profile', 'dir', 'docs', 'slip', 'resign', 'offb', 'train'].indexOf(name) !== -1) nav = 'more';
       ['data', 'schedule', 'history', 'more', 'approval', 'admin'].forEach(function (t) {
         $('tab-' + t).setAttribute('aria-selected', String(nav === t));
       });
       document.querySelectorAll('.back-link').forEach(function (bl) { bl.hidden = nav !== 'more'; });
-      ['data', 'schedule', 'history', 'more', 'admin', 'approval', 'inbox', 'ann', 'profile', 'dir', 'docs', 'dash'].forEach(function (t) {
+      ['data', 'schedule', 'history', 'more', 'admin', 'approval', 'inbox', 'ann', 'profile', 'dir', 'docs', 'dash', 'slip', 'resign', 'offb', 'train'].forEach(function (t) {
         $('panel-' + t).hidden = name !== t;
       });
+      if (name === 'slip') showSlip();
+      if (name === 'resign') loadResignMine();
+      if (name === 'offb') loadOffb();
+      if (name === 'train') loadTraining();
       if (name === 'dash') loadDash();
       document.body.classList.toggle('wide', name === 'dash' || (name === 'schedule' && isMgmt()));
       $('staffViewBar').hidden = !(name === 'data' && isMgmt());
@@ -3450,6 +3586,7 @@
           $('schedToday').textContent = 'Hari ini: ' + (t.code || '-') + (t.info ? ' · ' + t.info : '');
         }
         if (offset === 0) setTodayShift(t || null, r.found ? '' : (r.message || ''));
+        schedMeta = r;
         const sum = attSummary(r.days);
         if (offset === 0) setTodayAtt(sum);
         $('schedBody').innerHTML = (sum ? attSummaryHtml(sum, 'Rekap absen ' + r.label) : '') +
@@ -3458,7 +3595,7 @@
             '<span class="sched-date"><b>' + d.day + '</b>' + esc(d.dow) + '</span>' +
             '<span class="sched-code">' + esc(d.code || '–') + '</span>' +
             '<span class="sched-info">' + esc(d.info) + (d.holiday ? '<span class="hol-tag">' + esc(d.holiday.name) + '</span>' : '') +
-            (d.att ? attLineHtml(d.att) : '') + '</span></div>';
+            (d.att ? attLineHtml(d.att) : '') + corrHtml(d) + '</span></div>';
         }).join('') + '</div>';
       }).catch(function (err) {
         $('schedLabel').textContent = 'Jadwal';
@@ -4158,6 +4295,8 @@
       }
       if (!$('panel-ann').hidden && admin) jobs.push(loadAnnList());
       if (!$('panel-dash').hidden) jobs.push(loadDash());
+      if (!$('panel-offb').hidden) jobs.push(loadOffb());
+      if (!$('panel-train').hidden) jobs.push(loadTraining());
       if (!$('allCard').hidden && isMgmt()) jobs.push(loadAll(allOffset));
       if (!$('panel-profile').hidden) jobs.push(loadProfile());
       if (current) jobs.push(loadDirectory(!$('panel-dir').hidden));
@@ -4199,6 +4338,10 @@
             const st = DOC_ST[d.status] || DOC_ST.none;
             return '<div class="doc-card ' + st[0] + '"><div><b>' + esc(d.name) + '</b><span>' + (d.dateText ? (d.name === 'Kontrak' ? 'Berakhir ' : 'Berlaku s.d. ') + esc(d.dateText) : 'Belum diisi HR') + '</span></div>' +
               '<span class="pill ' + (st[0] === 'none' ? '' : st[0]) + '">' + esc(st[1]) + (d.status === 'soon' ? ' (' + d.days + ' hr)' : '') + '</span></div>';
+          }).join('') + '</div>' : '') +
+          ((p.trainings || []).length ? '<h3 class="section-title">Pelatihan &amp; sertifikat</h3><div class="card doc-cards">' + p.trainings.map(function (t) {
+            const st = { ok: ['ok', 'Berlaku'], soon: ['warn', 'Segera habis'], expired: ['bad', 'Sudah habis'], none: ['', 'Selesai'] }[t.status] || ['', ''];
+            return '<div class="doc-card ' + st[0] + '"><div><b>' + esc(t.title) + '</b><span>' + esc([t.provider, t.dateText, t.untilText ? 's.d. ' + t.untilText : ''].filter(Boolean).join(' · ')) + '</span></div><span class="pill ' + st[0] + '">' + esc(st[1]) + '</span></div>';
           }).join('') + '</div>' : '') +
           '<h3 class="section-title">Data diri</h3><div class="card prof-list">' + (p.fields || []).map(function (f) {
             return '<div class="prof-row"><span>' + esc(f.label) + '</span><b>' + (f.value ? esc(f.value) : '<em>–</em>') + '</b></div>';
@@ -4369,6 +4512,7 @@
     function dashGo(action) {
       if (action === 'duty' || action === 'leave' || action === 'ot' || action === 'report') { setTab('admin'); setAdmSeg(action); return; }
       if (action === 'approval') { if (approver) setTab('approval'); else toast('Persetujuan dilakukan oleh manager (masuk sebagai Manager).'); return; }
+      if (action === 'hrrep') { setTab('admin'); setAdmSeg('report'); setTimeout(function () { const b = $('hrLoad'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300); return; }
       if (action === 'attrep') { setTab('admin'); setAdmSeg('report'); setTimeout(function () { const b = $('attRepLoad'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300); return; }
       if (action === 'mine') { staffView = true; setTab('data'); return; }
       if (action.indexOf('req:') === 0) {
@@ -4410,6 +4554,7 @@
       const act = [];
       p.items.forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="approval"><span class="act-ic warn">⏳</span><span><b>' + esc(x.type) + '</b> · ' + esc(x.name) + '<small>Menunggu persetujuan</small></span><span class="action-arrow">›</span></button>'); });
       (y.late || []).slice(0, 5).forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="yesterday"><span class="act-ic bad">⏰</span><span><b>' + esc(x.flag) + '</b> · ' + esc(x.name) + '<small>Kemarin · ' + esc(x.att) + '</small></span><span class="action-arrow">›</span></button>'); });
+      ((d.resign || {}).pending || []).forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="offb"><span class="act-ic warn">🚪</span><span><b>Pengajuan resign</b> · ' + esc(x.name) + '<small>Hari terakhir ' + esc(x.lastText) + '</small></span><span class="action-arrow">›</span></button>'); });
       if (y.hasAttendance && y.noData) act.push('<button type="button" class="act-row" data-dash="yesterday"><span class="act-ic warn">❔</span><span><b>' + y.noData + ' staff tanpa data absen kemarin</b><small>Cek ABSEN_KONFIRMASI_TA di Sheet</small></span><span class="action-arrow">›</span></button>');
       main += card('Perlu tindakan', '<div class="card act-list">' + (act.length ? act.join('') : empty('Tidak ada yang perlu ditindaklanjuti. 👍')) + '</div>');
       main += card('Hari ini per tim', !r.found ? '<div class="card"><p class="item-note">' + esc(r.message || 'Jadwal hari ini belum tersedia.') + '</p></div>' :
@@ -4457,11 +4602,13 @@
       const cp = [];
       c.items.forEach(function (x) { cp.push('<div class="up-row"><span><b>' + esc(x.name) + '</b><small class="up-team">Kontrak ' + (x.expired ? 'sudah berakhir' : 'berakhir') + ' ' + esc(x.date) + '</small></span><span class="pill ' + (x.expired ? 'bad' : 'warn') + '">' + (x.expired ? 'Berakhir' : x.days + ' hari') + '</span></div>'); });
       (d.probation || []).forEach(function (x) { cp.push('<div class="up-row"><span><b>' + esc(x.name) + '</b><small class="up-team">Probation' + (x.endText ? ' s.d. ' + esc(x.endText) : ' · tanggal masuk belum diisi') + '</small></span><span class="pill ' + (x.days !== null && x.days <= 14 ? 'warn' : 'ok') + '">' + (x.days === null ? '–' : x.days < 0 ? 'Lewat' : x.days + ' hari') + '</span></div>'); });
-      side += card('Kontrak & probation <small>' + (c.count + (d.probationCount || 0)) + '</small>', '<div class="card act-list">' + (cp.length ? cp.join('') : empty('Tidak ada kontrak atau probation yang perlu dipantau.')) + '</div>', isAdm ? ['docs', 'Kelola'] : null);
+      (d.certs || []).forEach(function (x) { cp.push('<div class="up-row"><span><b>' + esc(x.name) + '</b><small class="up-team">Sertifikat ' + esc(x.title) + ' s.d. ' + esc(x.untilText) + '</small></span><span class="pill ' + (x.expired ? 'bad' : 'warn') + '">' + (x.expired ? 'Habis' : x.days + ' hari') + '</span></div>'); });
+      ((d.resign || {}).active || []).forEach(function (x) { cp.push('<div class="up-row"><span><b>' + esc(x.name) + '</b><small class="up-team">Resign · hari terakhir ' + esc(x.lastText) + ' · checklist ' + x.done + '/' + x.total + '</small></span><span class="pill warn">' + (x.days !== null && x.days >= 0 ? x.days + ' hari' : 'Lewat') + '</span></div>'); });
+      side += card('Kontrak, probation &amp; sertifikat <small>' + cp.length + '</small>', '<div class="card act-list">' + (cp.length ? cp.join('') : empty('Tidak ada kontrak atau probation yang perlu dipantau.')) + '</div>', isAdm ? ['docs', 'Kelola'] : null);
       // Menu cepat
       const quick = isAdm
-        ? [['duty', '🟢', 'On duty'], ['leave', '📝', 'Input cuti / DP'], ['ot', '⏱️', 'Lembur'], ['attrep', '📊', 'Rekap absen'], ['ann', '📣', 'Pengumuman'], ['docs', '📑', 'Data & kontrak']]
-        : [['approval', '✔️', 'Approval'], ['duty', '🟢', 'On duty'], ['attrep', '📊', 'Rekap absen'], ['report', '📈', 'Laporan'], ['ann', '📣', 'Pengumuman'], ['dir', '👥', 'Direktori']];
+        ? [['duty', '🟢', 'On duty'], ['leave', '📝', 'Input cuti / DP'], ['ot', '⏱️', 'Lembur'], ['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['ann', '📣', 'Pengumuman'], ['docs', '📑', 'Data & kontrak'], ['train', '🎓', 'Pelatihan'], ['offb', '🚪', 'Resign']]
+        : [['approval', '✔️', 'Approval'], ['duty', '🟢', 'On duty'], ['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['ann', '📣', 'Pengumuman'], ['offb', '🚪', 'Resign']];
       side += card('Menu cepat', '<div class="quick-grid">' + quick.map(function (q) {
         return '<button type="button" class="quick" data-dash="' + q[0] + '"><span>' + q[1] + '</span>' + esc(q[2]) + (q[0] === 'approval' && p.count ? '<b class="qb">' + p.count + '</b>' : '') + '</button>';
       }).join('') + '</div>');
@@ -4543,6 +4690,341 @@
     $('allSearch').addEventListener('input', renderAll);
     $('allTeams').addEventListener('click', function (e) { const b = e.target.closest('[data-allteam]'); if (!b) return; allTeam = b.getAttribute('data-allteam'); renderAll(); });
 
+    // ---------- Koreksi absen ----------
+    let schedMeta = null, corrDay = null;
+    const CORR_ST = { PENDING: ['warn', 'Koreksi menunggu'], APPROVED: ['ok', 'Koreksi disetujui'], REJECTED: ['bad', 'Koreksi ditolak'] };
+    function corrHtml(d) {
+      if (d.correction) {
+        const st = CORR_ST[d.correction.status] || ['', d.correction.status];
+        return '<span class="att-line"><span class="pill ' + st[0] + '">' + esc(st[1]) + '</span>' +
+          (d.correction.status === 'PENDING' ? '<button type="button" class="mini-link" data-corr-cancel="' + esc(d.correction.id) + '">Batalkan</button>' : '') + '</span>';
+      }
+      if (d.canCorrect) return '<span class="att-line"><button type="button" class="mini-btn" data-corr="' + esc(d.iso) + '">✎ Ajukan koreksi absen</button></span>';
+      return '';
+    }
+    function openCorr(iso) {
+      if (!schedMeta) return;
+      const d = schedMeta.days.filter(function (x) { return x.iso === iso; })[0];
+      if (!d) return;
+      corrDay = d;
+      $('corrSub').textContent = current.name + ' · ' + d.dow + ', ' + iso.split('-').reverse().join('/');
+      const codes = (schedMeta.shiftCodes || []).slice();
+      const cur = String(d.code || '').toUpperCase();
+      if (d.kind === 'work' && cur && codes.indexOf(cur) === -1) codes.unshift(cur);
+      $('corrShift').innerHTML = '<option value="">' + (codes.length ? 'Pilih shift' : 'Sesuai jadwal') + '</option>' + codes.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+      if (d.kind === 'work' && cur) $('corrShift').value = cur;
+      $('corrReason').innerHTML = (schedMeta.reasons || ['Lupa fingerprint', 'Lainnya']).map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('');
+      $('corrIn').value = d.att && d.att.in ? d.att.in : '';
+      $('corrOut').value = d.att && d.att.out ? d.att.out : '';
+      $('corrNote').value = '';
+      clearMsg($('corrMsg'));
+      const dlg = $('sheet-corr');
+      if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+    }
+    $('schedBody').addEventListener('click', function (e) {
+      const b = e.target.closest('[data-corr]');
+      if (b) { openCorr(b.getAttribute('data-corr')); return; }
+      const c = e.target.closest('[data-corr-cancel]');
+      if (c) {
+        if (!confirm('Batalkan pengajuan koreksi absen ini?')) return;
+        c.disabled = true;
+        api('correctionCancel', current.id, c.getAttribute('data-corr-cancel')).then(function () { toast('Koreksi dibatalkan.'); loadSchedule(schedOffset); })
+          .catch(function (err) { c.disabled = false; toast(err.message); });
+      }
+    });
+    $('corrSubmit').addEventListener('click', function () {
+      const btn = this;
+      clearMsg($('corrMsg'));
+      if (!corrDay) return;
+      const data = { date: corrDay.iso, shift: $('corrShift').value, inTime: $('corrIn').value, outTime: $('corrOut').value, reason: $('corrReason').value, note: $('corrNote').value.trim() };
+      if (!data.inTime && !data.outTime) { showMsg($('corrMsg'), 'error', 'Isi jam masuk dan/atau jam pulang.'); return; }
+      if (data.reason === 'Lainnya' && !data.note) { showMsg($('corrMsg'), 'error', 'Tulis keterangan untuk alasan "Lainnya".'); return; }
+      busy(btn, true, 'Mengirim…');
+      api('correctionSubmit', current.id, data).then(function () {
+        closeSheet($('sheet-corr'));
+        toast('Koreksi absen terkirim. Menunggu persetujuan manager.');
+        loadSchedule(schedOffset);
+      }).catch(function (err) { showMsg($('corrMsg'), 'error', /tidak diizinkan/i.test(err.message) ? 'Server belum diperbarui (Deploy > New version).' : err.message); })
+        .then(function () { busy(btn, false); });
+    });
+
+    // ---------- Slip gaji ----------
+    let slipPin = '', slipData = null, slipView = null;
+    const rupiah = function (n) { return 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID'); };
+    function slipHtml(x) {
+      const row = function (a) { return '<div class="sl-row"><span>' + esc(a.label) + '</span><b>' + rupiah(a.amount) + '</b></div>'; };
+      return '<div class="slip-doc" id="slipDoc"><div class="sl-head"><img class="sl-logo" alt="nuanu" src="' + esc(document.querySelector('.login-logo') ? document.querySelector('.login-logo').src : '') + '">' +
+        '<div><b>SLIP GAJI</b><span>' + esc(x.label) + '</span></div></div>' +
+        '<div class="sl-who"><div><span>Nama</span><b>' + esc(x.name) + '</b></div><div><span>ID</span><b>' + esc(x.id) + '</b></div>' +
+        '<div><span>Posisi</span><b>' + esc(x.position || '-') + '</b></div><div><span>Departemen</span><b>' + esc(x.department || '-') + '</b></div></div>' +
+        '<h4>Pendapatan</h4>' + (x.earnings.length ? x.earnings.map(row).join('') : '<p class="muted-sm">-</p>') +
+        '<div class="sl-row sl-sub"><span>Total pendapatan</span><b>' + rupiah(x.totalEarnings) + '</b></div>' +
+        '<h4>Potongan</h4>' + (x.deductions.length ? x.deductions.map(row).join('') : '<p class="muted-sm">Tidak ada potongan</p>') +
+        '<div class="sl-row sl-sub"><span>Total potongan</span><b>' + rupiah(x.totalDeductions) + '</b></div>' +
+        '<div class="sl-thp"><span>Gaji diterima (take home pay)</span><b>' + rupiah(x.takeHome) + '</b></div>' +
+        (x.note ? '<p class="sl-note">Catatan: ' + esc(x.note) + '</p>' : '') +
+        '<p class="sl-foot">Dokumen ini dibuat dari sistem Leave Management System Nuanu Transport' + (x.issued ? ' · terbit ' + esc(x.issued) : '') + '. Rahasia, untuk karyawan ybs.</p></div>' +
+        '<div class="row-2 no-print"><button class="btn btn-ghost" type="button" data-slip-back>‹ Daftar slip</button><button class="btn btn-primary" type="button" data-slip-print>🖨️ Cetak / simpan PDF</button></div>';
+    }
+    function showSlip() {
+      if (!current) return;
+      if (!slipPin) {
+        $('slipBody').innerHTML = '<div class="card"><p>Slip gaji bersifat rahasia. Masukkan <b>PIN</b> Anda (dari HR) untuk membuka.</p>' +
+          '<label for="slipPinIn">PIN</label><input type="password" id="slipPinIn" inputmode="numeric" maxlength="6" placeholder="••••••" style="letter-spacing:.3em;font-size:20px">' +
+          '<button class="btn btn-primary" type="button" id="slipPinBtn">Buka slip gaji</button><div class="msg" id="slipMsg"></div>' +
+          '<p class="muted-sm" style="margin-top:10px">Belum punya PIN? Hubungi HR / admin transport.</p></div>' +
+          (sessionRole === 'admin' && admin ? '<div class="card"><h2>Admin: ringkasan slip gaji</h2><p>Lihat periode yang sudah diisi HR di tab SLIP_GAJI.</p><button class="btn btn-ghost" type="button" id="slipAdminBtn">Lihat ringkasan</button><div id="slipAdmin"></div></div>' : '');
+        return;
+      }
+      if (slipView) { $('slipBody').innerHTML = slipHtml(slipView); return; }
+      const per = (slipData && slipData.periods) || [];
+      $('slipBody').innerHTML = '<div class="card act-list">' + (per.length ? per.map(function (p) {
+        return '<button type="button" class="act-row" data-slip="' + esc(p.period) + '"><span class="act-ic">💵</span><span><b>' + esc(p.label) + '</b><small>Periode ' + esc(p.period) + '</small></span><span class="action-arrow">›</span></button>';
+      }).join('') : '<p class="item-note" style="padding:14px 16px;margin:0">Belum ada slip gaji yang diterbitkan HR.</p>') + '</div>' +
+        '<button class="btn btn-ghost" type="button" data-slip-lock style="width:100%">🔒 Kunci slip gaji</button>';
+    }
+    $('slipBody').addEventListener('click', function (e) {
+      if (e.target.closest('#slipPinBtn')) {
+        const pin = $('slipPinIn').value.trim();
+        if (!pin) { showMsg($('slipMsg'), 'error', 'Masukkan PIN.'); return; }
+        const btn = e.target.closest('#slipPinBtn'); busy(btn, true, 'Memeriksa…');
+        api('payslipList', current.id, pin).then(function (r) { slipPin = pin; slipData = r; slipView = null; showSlip(); })
+          .catch(function (err) { showMsg($('slipMsg'), 'error', /tidak diizinkan/i.test(err.message) ? 'Server belum diperbarui (Deploy > New version).' : err.message); })
+          .then(function () { busy(btn, false); });
+        return;
+      }
+      const sp = e.target.closest('[data-slip]');
+      if (sp) {
+        sp.disabled = true;
+        api('payslipGet', current.id, slipPin, sp.getAttribute('data-slip')).then(function (x) { slipView = x; showSlip(); window.scrollTo(0, 0); })
+          .catch(function (err) { sp.disabled = false; toast(err.message); });
+        return;
+      }
+      if (e.target.closest('[data-slip-back]')) { slipView = null; showSlip(); return; }
+      if (e.target.closest('[data-slip-print]')) { document.body.classList.add('printing-slip'); window.print(); setTimeout(function () { document.body.classList.remove('printing-slip'); }, 500); return; }
+      if (e.target.closest('[data-slip-lock]')) { slipPin = ''; slipData = null; slipView = null; showSlip(); return; }
+      if (e.target.closest('#slipAdminBtn')) {
+        $('slipAdmin').innerHTML = '<div class="loading">Memuat…</div>';
+        adminApi('adminPayslipSummary').then(function (r) {
+          $('slipAdmin').innerHTML = !r.sheet ? '<p class="muted-sm">Tab SLIP_GAJI belum ada. Jalankan fungsi <b>siapkanSlipGaji</b> di Apps Script.</p>' :
+            (r.periods.length ? r.periods.map(function (p) {
+              return '<details class="slip-per"><summary><b>' + esc(p.label) + '</b> · ' + p.count + ' staff · ' + rupiah(p.total) + '</summary>' +
+                p.staff.map(function (x) { return '<div class="sl-row"><span>' + esc(x.name) + '</span><b>' + rupiah(x.takeHome) + '</b></div>'; }).join('') + '</details>';
+            }).join('') : '<p class="muted-sm">Tab SLIP_GAJI masih kosong.</p>');
+        }).catch(function (err) { $('slipAdmin').innerHTML = '<p class="muted-sm">' + esc(err.message) + '</p>'; });
+      }
+    });
+
+    // ---------- Pengajuan resign (staff) ----------
+    const RS_ST = { PENDING: ['warn', 'Menunggu persetujuan'], APPROVED: ['ok', 'Disetujui · proses offboarding'], REJECTED: ['bad', 'Ditolak'], DONE: ['ok', 'Selesai'] };
+    function loadResignMine() {
+      if (!current) return Promise.resolve();
+      $('resignBody').innerHTML = '<div class="loading">Memuat…</div>';
+      return api('resignMine', current.id).then(function (r) {
+        const x = r.record;
+        if (x && x.status !== 'REJECTED') {
+          const st = RS_ST[x.status] || ['', x.status];
+          $('resignBody').innerHTML = '<div class="card"><div class="sec-row"><h2 style="margin:0">Status pengajuan</h2><span class="pill ' + st[0] + '">' + esc(st[1]) + '</span></div>' +
+            '<div class="prof-list" style="margin-top:10px"><div class="prof-row"><span>Hari terakhir kerja</span><b>' + esc(x.lastText) + '</b></div>' +
+            '<div class="prof-row"><span>Alasan</span><b>' + esc(x.reason) + '</b></div><div class="prof-row"><span>Diajukan</span><b>' + esc(x.timeText) + '</b></div>' +
+            (x.by ? '<div class="prof-row"><span>Diproses oleh</span><b>' + esc(x.by) + '</b></div>' : '') + '</div>' +
+            (x.status === 'APPROVED' ? '<h3 class="section-title">Checklist offboarding (' + x.checkDone + '/' + x.checkTotal + ')</h3>' + x.items.map(function (it, k) {
+              return '<div class="chk ' + (x.check[k] ? 'on' : '') + '">' + (x.check[k] ? '✓' : '○') + ' ' + esc(it) + '</div>';
+            }).join('') + '<p class="muted-sm">Checklist diisi oleh HR / admin.</p>' : '') +
+            (x.status === 'PENDING' ? '<button class="btn btn-ghost btn-danger-text" type="button" id="rsCancel" style="width:100%;margin-top:12px">Batalkan pengajuan resign</button>' : '') + '</div>';
+          return;
+        }
+        const minD = new Date(); const iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+        const sug = new Date(); sug.setDate(sug.getDate() + (r.noticeDays || 30));
+        $('resignBody').innerHTML = (x && x.status === 'REJECTED' ? '<div class="card"><p class="item-note">Pengajuan sebelumnya ditolak' + (x.rejectReason ? ': ' + esc(x.rejectReason) : '') + '.</p></div>' : '') +
+          '<div class="card"><p>Pengajuan resign dikirim ke manager / HR untuk disetujui. Pemberitahuan minimal <b>' + (r.noticeDays || 30) + ' hari</b> sebelum hari terakhir kerja.</p>' +
+          '<label for="rsLast">Hari terakhir kerja</label><input type="date" id="rsLast" min="' + iso(minD) + '" value="' + iso(sug) + '">' +
+          '<label for="rsReason">Alasan</label><select id="rsReason"><option value="">Pilih alasan</option><option>Pindah kerja</option><option>Melanjutkan pendidikan</option><option>Alasan keluarga</option><option>Kesehatan</option><option>Pindah domisili</option><option>Lainnya</option></select>' +
+          '<label for="rsNote">Catatan (opsional)</label><textarea id="rsNote" maxlength="300"></textarea>' +
+          '<button class="btn btn-primary" type="button" id="rsSubmit">Kirim pengajuan resign</button><div class="msg" id="rsMsg"></div></div>';
+      }).catch(function (err) { $('resignBody').innerHTML = '<div class="card"><p class="item-note">' + esc(/tidak diizinkan/i.test(err.message) ? 'Server belum diperbarui (Deploy > New version).' : err.message) + '</p></div>'; });
+    }
+    $('resignBody').addEventListener('click', function (e) {
+      if (e.target.closest('#rsSubmit')) {
+        const btn = e.target.closest('#rsSubmit');
+        const data = { lastDay: $('rsLast').value, reason: $('rsReason').value, note: $('rsNote').value.trim() };
+        if (!data.lastDay || !data.reason) { showMsg($('rsMsg'), 'error', 'Isi hari terakhir kerja dan alasan.'); return; }
+        if (!confirm('Kirim pengajuan resign dengan hari terakhir ' + data.lastDay.split('-').reverse().join('/') + '?')) return;
+        busy(btn, true, 'Mengirim…');
+        api('resignSubmit', current.id, data).then(function (r) {
+          toast(r.shortNotice ? 'Terkirim. Catatan: kurang dari masa pemberitahuan minimal.' : 'Pengajuan resign terkirim.');
+          loadResignMine();
+        }).catch(function (err) { showMsg($('rsMsg'), 'error', err.message); }).then(function () { busy(btn, false); });
+        return;
+      }
+      if (e.target.closest('#rsCancel')) {
+        if (!confirm('Batalkan pengajuan resign?')) return;
+        api('resignMine', current.id).then(function (r) { return api('resignCancel', current.id, r.record.id); })
+          .then(function () { toast('Pengajuan resign dibatalkan.'); loadResignMine(); }).catch(function (err) { toast(err.message); });
+      }
+    });
+
+    // ---------- Resign & offboarding (admin / manager) ----------
+    let offbData = null, offbOpenId = '';
+    function loadOffb() {
+      clearMsg($('offbMsg'));
+      if (!admin) { $('offbBody').innerHTML = '<div class="card"><p class="item-note">Masuk sebagai Manager atau Admin untuk membuka menu ini.</p></div>'; return Promise.resolve(); }
+      if (!offbData) $('offbBody').innerHTML = '<div class="loading">Memuat…</div>';
+      return adminApi('resignList').then(function (r) { offbData = r; renderOffb(); })
+        .catch(function (err) { $('offbBody').innerHTML = '<div class="card"><p class="item-note">' + esc(/tidak diizinkan/i.test(err.message) ? 'Server belum diperbarui (Deploy > New version).' : err.message) + '</p></div>'; });
+    }
+    function renderOffb() {
+      const items = (offbData && offbData.items) || [];
+      const isAdm = sessionRole === 'admin' || (admin && !admin.reportOnly);
+      if (!items.length) { $('offbBody').innerHTML = '<div class="card"><p class="item-note">Belum ada pengajuan resign.</p></div>'; return; }
+      $('offbBody').innerHTML = '<div class="card dir-list">' + items.map(function (x) {
+        const st = RS_ST[x.status] || ['', x.status];
+        const open = offbOpenId === x.id;
+        let body = '';
+        if (open) {
+          body = '<div class="offb-detail"><div class="prof-row"><span>Hari terakhir</span><b>' + esc(x.lastText) + (x.daysLeft !== null && x.status !== 'DONE' ? ' (' + (x.daysLeft >= 0 ? x.daysLeft + ' hari lagi' : 'lewat') + ')' : '') + '</b></div>' +
+            '<div class="prof-row"><span>Alasan</span><b>' + esc(x.reason) + '</b></div>' + (x.note ? '<div class="prof-row"><span>Catatan</span><b>' + esc(x.note) + '</b></div>' : '') +
+            (x.al !== undefined ? '<div class="prof-row"><span>Sisa cuti</span><b>AL ' + esc(numText(x.al)) + ' · DP ' + esc(numText(x.dp)) + '</b></div>' : '') +
+            (x.by ? '<div class="prof-row"><span>Diproses oleh</span><b>' + esc(x.by) + '</b></div>' : '');
+          if (x.status === 'PENDING') body += '<label>Alasan jika ditolak</label><input type="text" id="offbReason" maxlength="200"><div class="row-2"><button class="btn btn-ghost btn-danger-text" type="button" data-offb-dec="REJECTED" data-id="' + esc(x.id) + '">Tolak</button><button class="btn btn-primary" type="button" data-offb-dec="APPROVED" data-id="' + esc(x.id) + '">Setujui</button></div>';
+          if (x.status === 'APPROVED') {
+            body += '<h4 style="margin:12px 0 4px">Checklist offboarding (' + x.checkDone + '/' + x.checkTotal + ')</h4>' + x.items.map(function (it, k) {
+              return '<label class="check-line"><input type="checkbox" data-chk="' + k + '" data-id="' + esc(x.id) + '"' + (x.check[k] ? ' checked' : '') + (isAdm ? '' : ' disabled') + '> ' + esc(it) + '</label>';
+            }).join('') + (isAdm ? '<button class="btn btn-primary" type="button" data-offb-finish="' + esc(x.id) + '" style="margin-top:12px">Selesaikan &amp; nonaktifkan karyawan</button>' : '<p class="muted-sm">Checklist diisi admin / HR.</p>');
+          }
+          body += '</div>';
+        }
+        return '<div class="doc-staff' + (open ? ' open' : '') + '"><div class="doc-staff-head" data-offb-open="' + esc(x.id) + '"><span class="av">' + esc(initials(x.name)) + '</span>' +
+          '<span class="dir-text"><b>' + esc(x.name) + '</b><span>' + esc(x.position || '') + ' · hari terakhir ' + esc(x.lastText) + '</span><span class="doc-chips"><span class="doc-chip ' + st[0] + '">' + esc(st[1]) + '</span>' +
+          (x.status === 'APPROVED' ? '<span class="doc-chip">checklist ' + x.checkDone + '/' + x.checkTotal + '</span>' : '') + '</span></span><span class="action-arrow">' + (open ? '▾' : '›') + '</span></div>' + body + '</div>';
+      }).join('') + '</div>';
+    }
+    $('offbBody').addEventListener('click', function (e) {
+      const h = e.target.closest('[data-offb-open]');
+      if (h) { const id = h.getAttribute('data-offb-open'); offbOpenId = offbOpenId === id ? '' : id; renderOffb(); return; }
+      const d = e.target.closest('[data-offb-dec]');
+      if (d) {
+        const dec = d.getAttribute('data-offb-dec'), reason = ($('offbReason') || {}).value || '';
+        if (dec === 'REJECTED' && !reason.trim()) { showMsg($('offbMsg'), 'error', 'Tulis alasan penolakan.'); return; }
+        d.disabled = true;
+        adminApi('resignDecide', d.getAttribute('data-id'), dec, reason).then(function () { toast(dec === 'APPROVED' ? 'Resign disetujui.' : 'Resign ditolak.'); return loadOffb(); })
+          .catch(function (err) { d.disabled = false; showMsg($('offbMsg'), 'error', err.message); });
+        return;
+      }
+      const f = e.target.closest('[data-offb-finish]');
+      if (f) {
+        if (!confirm('Selesaikan offboarding? Status karyawan di EMPLOYEE menjadi Inactive dan namanya tidak muncul lagi di aplikasi.')) return;
+        f.disabled = true;
+        adminApi('resignFinish', f.getAttribute('data-offb-finish')).then(function () { toast('Offboarding selesai, karyawan dinonaktifkan.'); offbOpenId = ''; return loadOffb(); })
+          .catch(function (err) { f.disabled = false; showMsg($('offbMsg'), 'error', err.message); });
+      }
+    });
+    $('offbBody').addEventListener('change', function (e) {
+      const c = e.target.closest('[data-chk]');
+      if (!c) return;
+      c.disabled = true;
+      adminApi('resignChecklist', c.getAttribute('data-id'), Number(c.getAttribute('data-chk')), c.checked).then(function () { return loadOffb(); })
+        .catch(function (err) { c.checked = !c.checked; c.disabled = false; showMsg($('offbMsg'), 'error', err.message); });
+    });
+
+    // ---------- Pelatihan & sertifikat (admin) ----------
+    let trData = null, trMode = 'alert', trPeople = [];
+    const TR_ST = { ok: ['ok', 'Berlaku'], soon: ['warn', 'Segera habis'], expired: ['bad', 'Sudah habis'], none: ['none', 'Tanpa masa berlaku'] };
+    function loadTraining() {
+      clearMsg($('trMsg'));
+      if (!admin) { $('trainBody').innerHTML = '<div class="card"><p class="item-note">Masuk sebagai Admin untuk membuka menu ini.</p></div>'; return Promise.resolve(); }
+      if (!employees.length) loadEmployees();
+      if (!trData) $('trainBody').innerHTML = '<div class="loading">Memuat…</div>';
+      return adminApi('trainingList').then(function (r) { trData = r; renderTraining(); })
+        .catch(function (err) { $('trainBody').innerHTML = '<div class="card"><p class="item-note">' + esc(/tidak diizinkan/i.test(err.message) ? 'Server belum diperbarui (Deploy > New version).' : err.message) + '</p></div>'; });
+    }
+    function renderTraining() {
+      const q = ($('trSearch').value || '').trim().toLowerCase();
+      let list = ((trData && trData.items) || []).filter(function (t) { return !q || (t.name + ' ' + t.title + ' ' + t.provider).toLowerCase().indexOf(q) !== -1; });
+      if (trMode === 'alert' && !q) list = list.filter(function (t) { return t.status === 'soon' || t.status === 'expired'; });
+      $('trainBody').innerHTML = list.length ? '<div class="card dir-list">' + list.map(function (t) {
+        const st = TR_ST[t.status] || TR_ST.none;
+        return '<div class="dir-row"><span class="av">🎓</span><span class="dir-text"><b>' + esc(t.title) + '</b><span>' + esc(t.name) + (t.provider ? ' · ' + esc(t.provider) : '') + (t.dateText ? ' · ' + esc(t.dateText) : '') + '</span>' +
+          '<span class="doc-chips"><span class="doc-chip ' + st[0] + '">' + esc(t.untilText ? 's.d. ' + t.untilText : st[1]) + (t.status === 'soon' ? ' · ' + t.days + ' hari' : '') + '</span>' + (t.certNo ? '<span class="doc-chip">No. ' + esc(t.certNo) + '</span>' : '') + '</span></span>' +
+          '<span class="dir-act"><button type="button" data-tr-del="' + esc(t.id) + '" aria-label="Hapus">🗑️</button></span></div>';
+      }).join('') + '</div>' : '<div class="card"><p class="item-note">' + (trMode === 'alert' && !q ? 'Tidak ada sertifikat yang habis dalam 30 hari. 👍' : 'Belum ada data pelatihan.') + '</p></div>';
+    }
+    function renderTrPeople() {
+      $('trPeople').innerHTML = trPeople.map(function (e) { return '<span class="person"><span class="av">' + esc(initials(e.name)) + '</span>' + esc(e.name) + ' <button type="button" class="x" data-rm="' + esc(e.id) + '">×</button></span>'; }).join('');
+    }
+    attachPicker($('trPeopleSearch'), $('trPeopleSuggestions'),
+      function () { return employees.filter(function (e) { return !trPeople.some(function (p) { return p.id === e.id; }); }); },
+      function (emp) { trPeople.push(emp); $('trPeopleSearch').value = ''; renderTrPeople(); });
+    $('trPeople').addEventListener('click', function (e) { const b = e.target.closest('[data-rm]'); if (!b) return; trPeople = trPeople.filter(function (p) { return p.id !== b.getAttribute('data-rm'); }); renderTrPeople(); });
+    $('trSave').addEventListener('click', function () {
+      const btn = this;
+      const data = { title: $('trTitle').value.trim(), provider: $('trProvider').value.trim(), date: $('trDate').value, certNo: $('trCert').value.trim(),
+        until: $('trUntil').value, note: $('trNote').value.trim(), employees: trPeople.map(function (p) { return p.id; }) };
+      if (!data.title) { showMsg($('trMsg'), 'error', 'Isi nama pelatihan.'); return; }
+      if (!data.employees.length) { showMsg($('trMsg'), 'error', 'Pilih minimal satu peserta.'); return; }
+      busy(btn, true, 'Menyimpan…');
+      adminApi('trainingAdd', data).then(function (r) {
+        ['trTitle', 'trProvider', 'trDate', 'trCert', 'trUntil', 'trNote'].forEach(function (id) { $(id).value = ''; });
+        trPeople = []; renderTrPeople();
+        showMsg($('trMsg'), 'success', r.count + ' data pelatihan disimpan.');
+        return loadTraining();
+      }).catch(function (err) { showMsg($('trMsg'), 'error', err.message); }).then(function () { busy(btn, false); });
+    });
+    $('trainBody').addEventListener('click', function (e) {
+      const b = e.target.closest('[data-tr-del]');
+      if (!b || !confirm('Hapus data pelatihan ini?')) return;
+      adminApi('trainingDelete', b.getAttribute('data-tr-del')).then(function () { toast('Dihapus.'); return loadTraining(); }).catch(function (err) { toast(err.message); });
+    });
+    $('trSegAlert').addEventListener('click', function () { trMode = 'alert'; this.setAttribute('aria-pressed', 'true'); $('trSegAll').setAttribute('aria-pressed', 'false'); renderTraining(); });
+    $('trSegAll').addEventListener('click', function () { trMode = 'all'; this.setAttribute('aria-pressed', 'true'); $('trSegAlert').setAttribute('aria-pressed', 'false'); renderTraining(); });
+    $('trSearch').addEventListener('input', renderTraining);
+
+    // ---------- Laporan HR (tren) ----------
+    let hrMonths = 6, hrData = null;
+    $('hrM6').addEventListener('click', function () { hrMonths = 6; this.setAttribute('aria-pressed', 'true'); $('hrM12').setAttribute('aria-pressed', 'false'); });
+    $('hrM12').addEventListener('click', function () { hrMonths = 12; this.setAttribute('aria-pressed', 'true'); $('hrM6').setAttribute('aria-pressed', 'false'); });
+    function vbars(ms, key, fmt) {
+      const vals = ms.map(function (m) { const v = typeof key === 'function' ? key(m) : m[key]; return v === null || v === undefined ? null : Number(v); });
+      const max = Math.max.apply(null, vals.map(function (v) { return v || 0; }).concat([1]));
+      return '<div class="vbars">' + ms.map(function (m, i) {
+        const v = vals[i];
+        return '<div class="vb"><b>' + (v === null ? '–' : (fmt ? fmt(v) : v)) + '</b><i style="height:' + (v ? Math.max(4, v / max * 70) : 2) + 'px"></i><span>' + esc(m.label.slice(0, 3)) + '</span></div>';
+      }).join('') + '</div>';
+    }
+    $('hrLoad').addEventListener('click', function () {
+      const btn = this; clearMsg($('hrMsg'));
+      busy(btn, true, 'Menghitung…');
+      adminApi('hrTrend', hrMonths).then(function (r) {
+        hrData = r;
+        const ms = r.months || [];
+        const last = ms[ms.length - 1] || {};
+        $('hrBody').innerHTML =
+          '<div class="stat-grid duty-stats" style="margin:10px 0"><div class="stat"><b>' + (last.headcount || 0) + '</b><span>Karyawan aktif</span></div>' +
+          '<div class="stat"><b>' + ms.reduce(function (a, m) { return a + m.hires; }, 0) + '</b><span>Masuk</span></div>' +
+          '<div class="stat"><b>' + ms.reduce(function (a, m) { return a + m.exits; }, 0) + '</b><span>Keluar</span></div>' +
+          '<div class="stat"><b>' + (Math.round(ms.reduce(function (a, m) { return a + m.turnover; }, 0) * 10) / 10) + '%</b><span>Turnover</span></div></div>' +
+          '<h4 class="hr-h">Jumlah karyawan</h4>' + vbars(ms, 'headcount') +
+          '<h4 class="hr-h">Hari cuti (AL + DP) &amp; sakit</h4>' + vbars(ms, function (m) { return m.leave.AL + m.leave.DP; }) + vbars(ms, function (m) { return m.leave.SL; }) +
+          '<h4 class="hr-h">Telat (kali)</h4>' + vbars(ms, 'late') +
+          '<div class="rep-wrap"><table class="rep-table"><thead><tr><th class="nm">Bulan</th><th>Karyawan</th><th>Masuk</th><th>Keluar</th><th>Turnover</th><th>AL</th><th>DP</th><th>Sakit</th><th>Lain</th><th>Hadir</th><th>Telat</th><th>TA</th><th>Jam kerja</th><th>Lembur</th></tr></thead><tbody>' +
+          ms.map(function (m) {
+            const n = function (v) { return v === null || v === undefined ? '–' : v; };
+            return '<tr><td class="nm"><b>' + esc(m.label) + '</b></td><td>' + m.headcount + '</td><td>' + m.hires + '</td><td class="' + (m.exits ? 'bad' : '') + '">' + m.exits + '</td><td>' + m.turnover + '%</td>' +
+              '<td>' + m.leave.AL + '</td><td>' + m.leave.DP + '</td><td>' + m.leave.SL + '</td><td>' + m.leave.LAIN + '</td><td>' + n(m.present) + '</td><td class="' + (m.late ? 'bad' : '') + '">' + n(m.late) + '</td><td>' + n(m.ta) + '</td><td>' + n(m.workHours) + '</td><td>' + m.otHours + '</td></tr>';
+          }).join('') + '</tbody></table></div>' +
+          (r.joinMissing ? '<p class="muted-sm">' + r.joinMissing + ' karyawan belum punya "Tanggal Masuk", dihitung sebagai sudah bekerja sejak awal.</p>' : '') +
+          '<p class="muted-sm">Telat, TA, hadir, dan jam kerja muncul setelah HR memproses absen fingerprint bulan itu.</p>' +
+          '<button class="btn btn-ghost" type="button" id="hrCsv">Unduh laporan HR (CSV / Excel)</button>';
+      }).catch(function (err) { showMsg($('hrMsg'), 'error', /tidak diizinkan/i.test(err.message) ? 'Server belum diperbarui (Deploy > New version).' : err.message); })
+        .then(function () { busy(btn, false); });
+    });
+    $('hrBody').addEventListener('click', function (e) {
+      if (!e.target.closest('#hrCsv') || !hrData) return;
+      downloadCsv('laporan-hr-' + hrData.months.length + '-bulan.csv',
+        ['Bulan', 'Karyawan aktif', 'Masuk', 'Keluar', 'Turnover (%)', 'Cuti AL (hari)', 'DP (hari)', 'Sakit (hari)', 'Cuti lain (hari)', 'Hadir (hari)', 'Telat (kali)', 'TA', 'Jam kerja', 'Lembur (jam)'],
+        hrData.months.map(function (m) { return [m.label, m.headcount, m.hires, m.exits, m.turnover, m.leave.AL, m.leave.DP, m.leave.SL, m.leave.LAIN, m.present, m.late, m.ta, m.workHours, m.otHours]; }));
+    });
+
     // ---------- Role: Staff / Manager / Admin ----------
     function hasRole(r) {
       if (!current || !current.roles) return false;
@@ -4568,6 +5050,11 @@
       $('profOpen').hidden = !current;
       $('dirOpen').hidden = !current;
       $('docsOpen').hidden = !(adm || (admin && !admin.reportOnly));
+      $('slipOpen').hidden = !current;
+      $('resignOpen').hidden = !current || isMgmt();
+      $('offbOpen').hidden = !(mgr || adm);
+      $('trainOpen').hidden = !(adm || (admin && !admin.reportOnly));
+      if (!current) { slipPin = ''; slipData = null; }
       if (!current) { $('homeCele').hidden = true; dirData = null; $('homeReqWrap').hidden = true; }
       $('bellBtn').hidden = !current;
       $('loginScreen').hidden = !!current;

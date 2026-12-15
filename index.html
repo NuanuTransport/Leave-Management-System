@@ -1192,6 +1192,8 @@
       .app, body.wide .app { padding-left: 56px; padding-right: 56px; }
       #panel-more .menu-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
+.lf-cat{border:1px solid var(--line, #d6ddd9);background:#fff;color:#334;border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;cursor:pointer}
+    .lf-cat.on{background:var(--canopy, #1E5246);border-color:var(--canopy, #1E5246);color:#fff;font-weight:600}
 </style>
 </head>
 
@@ -1686,6 +1688,16 @@
           <button type="button" class="doc-chip" data-lf-per="this">Bulan ini</button>
           <button type="button" class="doc-chip" data-lf-per="last">Bulan lalu</button>
           <button type="button" class="doc-chip" data-lf-per="reset">60 hari terakhir</button>
+        </div>
+        <label style="margin-top:12px">Kategori cuti</label>
+        <div id="lfCats" style="display:flex;flex-wrap:wrap;gap:6px">
+          <button type="button" class="lf-cat on" data-cat="ALL">Semua</button>
+          <button type="button" class="lf-cat" data-cat="AL">AL · Tahunan</button>
+          <button type="button" class="lf-cat" data-cat="DP">DP · Day off payment</button>
+          <button type="button" class="lf-cat" data-cat="SL">SL · Sakit</button>
+          <button type="button" class="lf-cat" data-cat="UL">UL · Unpaid</button>
+          <button type="button" class="lf-cat" data-cat="ML">ML · Melahirkan</button>
+          <button type="button" class="lf-cat" data-cat="OTHER">Lainnya (MR/BL/EO)</button>
         </div>
         <p class="muted-sm" id="lfPerInfo" style="margin:8px 0 0">Menampilkan cuti yang disetujui dalam 60 hari terakhir.</p>
       </div>
@@ -2202,7 +2214,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-15.9';
+    const APP_VERSION = '2026-12-15.10';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -5201,6 +5213,10 @@
 
     // ---------- Form cuti (PDF) untuk admin ----------
     let lfData = null, lfMode = 'new', lfOpenId = '', lfShown = [], lfAllRunning = false;
+    let lfCats = { ALL: true };
+    const LF_MAIN = ['AL', 'DP', 'SL', 'UL', 'ML'];
+    function lfCatMatch(t) { if (lfCats.ALL) return true; t = String(t || '').toUpperCase(); return LF_MAIN.indexOf(t) !== -1 ? !!lfCats[t] : !!lfCats.OTHER; }
+    function lfCatLabel() { if (lfCats.ALL) return ''; return Object.keys(lfCats).filter(function (k) { return lfCats[k]; }).map(function (k) { return k === 'OTHER' ? 'Lainnya' : k; }).join(', '); }
     const LF_TYPE = { AL: 'Cuti tahunan', DP: 'Day off payment', UL: 'Unpaid leave', ML: 'Melahirkan', SL: 'Sakit', MR: 'Menikah', BL: 'Kedukaan', EO: 'Extra off' };
     function loadLform() {
       clearMsg($('lfMsg'));
@@ -5214,11 +5230,11 @@
     }
     function renderLform() {
       const q = ($('lfSearch').value || '').trim().toLowerCase();
-      let list = ((lfData && lfData.items) || []).filter(function (x) { return !q || (x.name + ' ' + x.id).toLowerCase().indexOf(q) !== -1; });
+      let list = ((lfData && lfData.items) || []).filter(function (x) { return (!q || (x.name + ' ' + x.id).toLowerCase().indexOf(q) !== -1) && lfCatMatch(x.type); });
       if (lfMode === 'new' && !q) list = list.filter(function (x) { return !x.sent; });
       lfShown = list;
-      if (!lfAllRunning) { $('lfAll').hidden = !list.length; $('lfAll').textContent = '⬇️ Unduh semua PDF (' + list.length + ' file' + ')'; }
-      if (!list.length) { $('lfBody').innerHTML = '<div class="card"><p class="item-note">' + (lfMode === 'new' && !q ? 'Semua form cuti yang disetujui sudah dikirim. 👍' : 'Tidak ada data.') + '</p></div>'; return; }
+      if (!lfAllRunning) { $('lfAll').hidden = !list.length; $('lfAll').textContent = '⬇️ Unduh ' + (lfCatLabel() ? lfCatLabel() + ' ' : 'semua ') + 'PDF (' + list.length + ' form)'; }
+      if (!list.length) { $('lfBody').innerHTML = '<div class="card"><p class="item-note">' + (!lfCats.ALL ? 'Tidak ada form untuk kategori yang dipilih.' : lfMode === 'new' && !q ? 'Semua form cuti yang disetujui sudah dikirim. 👍' : 'Tidak ada data.') + '</p></div>'; return; }
       $('lfBody').innerHTML = '<div class="card dir-list">' + list.map(function (x) {
         const open = lfOpenId === x.id;
         return '<div class="doc-staff' + (open ? ' open' : '') + '"><div class="doc-staff-head" data-lf-open="' + esc(x.id) + '"><span class="av">' + esc(x.type) + '</span>' +
@@ -5269,6 +5285,18 @@
     $('lfSegNew').addEventListener('click', function () { lfMode = 'new'; this.setAttribute('aria-pressed', 'true'); $('lfSegAll').setAttribute('aria-pressed', 'false'); renderLform(); });
     $('lfSegAll').addEventListener('click', function () { lfMode = 'all'; this.setAttribute('aria-pressed', 'true'); $('lfSegNew').setAttribute('aria-pressed', 'false'); renderLform(); });
     $('lfSearch').addEventListener('input', renderLform);
+    // Kategori cuti: bisa pilih lebih dari satu; "Semua" = tanpa filter
+    $('lfCats').addEventListener('click', function (e) {
+      const b = e.target.closest('[data-cat]'); if (!b) return;
+      const c = b.getAttribute('data-cat');
+      if (c === 'ALL') lfCats = { ALL: true };
+      else {
+        delete lfCats.ALL; lfCats[c] = !lfCats[c];
+        if (!Object.keys(lfCats).some(function (k) { return lfCats[k]; })) lfCats = { ALL: true };
+      }
+      document.querySelectorAll('#lfCats [data-cat]').forEach(function (x) { x.classList.toggle('on', !!lfCats[x.getAttribute('data-cat')]); });
+      lfOpenId = ''; renderLform();
+    });
     function fmtYmd(v) { const p = String(v).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : v; }
     function ymdOf(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
     function lfPeriodChanged() {

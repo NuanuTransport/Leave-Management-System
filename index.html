@@ -765,6 +765,18 @@
     .login-btn { margin-top: 18px; padding: 15px; font-size: 16px; }
     .login-foot { margin: 18px 0 0; font-size: 13px; color: var(--muted); }
     @media (max-width: 760px) {
+      .login-illu { display: none; }
+      .login-chips { display: none !important; }
+      .login-hero-text { padding: 14px 20px !important; }
+      .login-hero-text h2 { font-size: 15px !important; margin: 0 !important; font-weight: 700; }
+      .login-form { padding: 20px 20px 45vh !important; }
+      .login-brand { margin-bottom: 10px !important; }
+      .login-logo { width: 96px !important; }
+      .login-title { font-size: 20px !important; margin: 2px 0 4px !important; }
+      .login-date { margin-bottom: 12px !important; font-size: 13px; }
+      .login .role-seg button { padding: 10px 2px; font-size: 13.5px; }
+      .login .suggestions { max-height: 42vh; overflow-y: auto; }
+      .login-btn { margin-top: 14px; }
       .login { padding: 0; align-items: stretch; }
       .login-card { grid-template-columns: 1fr; border-radius: 0; box-shadow: none; min-height: 100%; }
       .login-hero-text { padding: 14px 20px 18px; }
@@ -2161,7 +2173,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-15.3';
+    const APP_VERSION = '2026-12-15.4';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -2504,6 +2516,14 @@
         $('loginBtn').focus();
       });
     $('employeeSearch').addEventListener('input', function () { loginPick = null; });
+    // HP: saat mengetik nama, geser kolom ke atas supaya daftar nama tidak tertutup keyboard
+    ['employeeSearch', 'loginPass'].forEach(function (id) {
+      $(id).addEventListener('focus', function () {
+        if (window.innerWidth > 760) return;
+        const el = this;
+        setTimeout(function () { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 300);
+      });
+    });
     $('employeeSearch').addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return;
       e.preventDefault();

@@ -1537,6 +1537,11 @@
           <span class="menu-text"><strong>Data &amp; kontrak staff</strong><span>Kontrak yang akan berakhir, ubah data staff</span></span>
           <span class="action-arrow" aria-hidden="true">›</span>
         </button>
+        <button class="menu-item" type="button" id="lformOpen" data-goto="lform" hidden>
+          <span class="menu-ic" aria-hidden="true">📄</span>
+          <span class="menu-text"><strong>Form cuti (PDF)</strong><span>Application for Leave yang disetujui: unduh / kirim email</span></span>
+          <span class="action-arrow" aria-hidden="true">›</span>
+        </button>
         <button class="menu-item" type="button" id="slipOpen" data-goto="slip" hidden>
           <span class="menu-ic" aria-hidden="true">💵</span>
           <span class="menu-text"><strong>Slip gaji</strong><span>Lihat &amp; cetak slip gaji (perlu PIN)</span></span>
@@ -1664,6 +1669,17 @@
       <div class="seg" style="margin:12px 0 10px"><button type="button" id="trSegAlert" aria-pressed="true">Perlu perhatian</button><button type="button" id="trSegAll" aria-pressed="false">Semua</button></div>
       <input type="search" id="trSearch" class="dir-search" placeholder="Cari nama staff atau pelatihan" autocomplete="off">
       <div id="trainBody"><div class="loading">Memuat…</div></div>
+    </section>
+
+    <!-- ================= FORM CUTI PDF (ADMIN) ================= -->
+    <section class="panel" id="panel-lform" hidden>
+      <button class="back-link" type="button" data-goto="more">‹ Lainnya</button>
+      <h2 class="page-title">Form cuti (PDF)</h2>
+      <p class="muted-sm" style="margin:0 0 10px">Form "Application for Leave" untuk cuti / sakit yang sudah disetujui. Sakit (SL) otomatis menyertakan surat dokter.</p>
+      <div class="seg" style="margin-bottom:10px"><button type="button" id="lfSegNew" aria-pressed="true">Belum dikirim</button><button type="button" id="lfSegAll" aria-pressed="false">Semua</button></div>
+      <input type="search" id="lfSearch" class="dir-search" placeholder="Cari nama / ID pengajuan" autocomplete="off">
+      <div class="msg" id="lfMsg"></div>
+      <div id="lfBody"><div class="loading">Memuat…</div></div>
     </section>
 
     <!-- ================= KOTAK MASUK ================= -->
@@ -2173,7 +2189,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-15.4';
+    const APP_VERSION = '2026-12-15.6';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -2379,18 +2395,19 @@
       let nav = name === 'dash' ? 'data' : name;
       if ((name === 'approval' || name === 'admin') && $('tab-' + name).hidden) nav = 'more';
       if (name === 'inbox') nav = 'data';
-      if (['ann', 'profile', 'dir', 'docs', 'slip', 'resign', 'offb', 'train'].indexOf(name) !== -1) nav = 'more';
+      if (['ann', 'profile', 'dir', 'docs', 'slip', 'resign', 'offb', 'train', 'lform'].indexOf(name) !== -1) nav = 'more';
       ['data', 'schedule', 'history', 'more', 'approval', 'admin'].forEach(function (t) {
         $('tab-' + t).setAttribute('aria-selected', String(nav === t));
       });
       document.querySelectorAll('.back-link').forEach(function (bl) { bl.hidden = nav !== 'more'; });
-      ['data', 'schedule', 'history', 'more', 'admin', 'approval', 'inbox', 'ann', 'profile', 'dir', 'docs', 'dash', 'slip', 'resign', 'offb', 'train'].forEach(function (t) {
+      ['data', 'schedule', 'history', 'more', 'admin', 'approval', 'inbox', 'ann', 'profile', 'dir', 'docs', 'dash', 'slip', 'resign', 'offb', 'train', 'lform'].forEach(function (t) {
         $('panel-' + t).hidden = name !== t;
       });
       if (name === 'slip') showSlip();
       if (name === 'resign') loadResignMine();
       if (name === 'offb') loadOffb();
       if (name === 'train') loadTraining();
+      if (name === 'lform') loadLform();
       if (name === 'dash') loadDash();
       document.body.classList.toggle('wide', name === 'dash' || (name === 'schedule' && isMgmt()));
       $('staffViewBar').hidden = !(name === 'data' && isMgmt());
@@ -4420,6 +4437,7 @@
       if (!$('panel-dash').hidden) jobs.push(loadDash());
       if (!$('panel-offb').hidden) jobs.push(loadOffb());
       if (!$('panel-train').hidden) jobs.push(loadTraining());
+      if (!$('panel-lform').hidden) jobs.push(loadLform());
       if (!$('allCard').hidden && isMgmt()) jobs.push(loadAll(allOffset));
       if (!$('panel-profile').hidden) jobs.push(loadProfile());
       if (current) jobs.push(loadDirectory(!$('panel-dir').hidden));
@@ -4681,6 +4699,7 @@
       if (!isHrS) p.items.forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="approval"><span class="act-ic warn">⏳</span><span><b>' + esc(x.type) + '</b> · ' + esc(x.name) + '<small>Menunggu persetujuan</small></span><span class="action-arrow">›</span></button>'); });
       (y.late || []).slice(0, 5).forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="yesterday"><span class="act-ic bad">⏰</span><span><b>' + esc(x.flag) + '</b> · ' + esc(x.name) + '<small>Kemarin · ' + esc(x.att) + '</small></span><span class="action-arrow">›</span></button>'); });
       ((d.resign || {}).pending || []).forEach(function (x) { act.push('<button type="button" class="act-row" data-dash="offb"><span class="act-ic warn">🚪</span><span><b>Pengajuan resign</b> · ' + esc(x.name) + '<small>Hari terakhir ' + esc(x.lastText) + '</small></span><span class="action-arrow">›</span></button>'); });
+      if (sessionRole === 'admin' && d.formsUnsent) act.push('<button type="button" class="act-row" data-dash="lform"><span class="act-ic warn">📄</span><span><b>' + d.formsUnsent + ' form cuti disetujui belum dikirim</b><small>Kirim PDF Application for Leave ke Dept. Head &amp; HR</small></span><span class="action-arrow">›</span></button>');
       if (y.hasAttendance && y.noData) act.push('<button type="button" class="act-row" data-dash="yesterday"><span class="act-ic warn">❔</span><span><b>' + y.noData + ' staff tanpa data absen kemarin</b><small>Cek ABSEN_KONFIRMASI_TA di Sheet</small></span><span class="action-arrow">›</span></button>');
       if (isHrS && d.hr) {
         const h = d.hr;
@@ -4744,7 +4763,7 @@
       const quick = isHrS
         ? [['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['slip', '💵', 'Slip gaji'], ['docs', '📑', 'Data & kontrak'], ['train', '🎓', 'Pelatihan'], ['offb', '🚪', 'Resign'], ['leave', '📝', 'Input cuti / DP'], ['ann', '📣', 'Pengumuman'], ['dir', '👥', 'Direktori']]
         : isAdm
-        ? [['duty', '🟢', 'On duty'], ['leave', '📝', 'Input cuti / DP'], ['ot', '⏱️', 'Lembur'], ['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['ann', '📣', 'Pengumuman'], ['docs', '📑', 'Data & kontrak'], ['train', '🎓', 'Pelatihan'], ['offb', '🚪', 'Resign']]
+        ? [['duty', '🟢', 'On duty'], ['leave', '📝', 'Input cuti / DP'], ['ot', '⏱️', 'Lembur'], ['lform', '📄', 'Form cuti PDF'], ['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['ann', '📣', 'Pengumuman'], ['docs', '📑', 'Data & kontrak'], ['offb', '🚪', 'Resign']]
         : [['approval', '✔️', 'Approval'], ['duty', '🟢', 'On duty'], ['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['ann', '📣', 'Pengumuman'], ['offb', '🚪', 'Resign']];
       side += card('Menu cepat', '<div class="quick-grid">' + quick.map(function (q) {
         return '<button type="button" class="quick" data-dash="' + q[0] + '"><span>' + q[1] + '</span>' + esc(q[2]) + (q[0] === 'approval' && p.count ? '<b class="qb">' + p.count + '</b>' : '') + '</button>';
@@ -5167,6 +5186,72 @@
         hrData.months.map(function (m) { return [m.label, m.headcount, m.hires, m.exits, m.turnover, m.leave.AL, m.leave.DP, m.leave.SL, m.leave.LAIN, m.present, m.late, m.ta, m.workHours, m.otHours]; }));
     });
 
+    // ---------- Form cuti (PDF) untuk admin ----------
+    let lfData = null, lfMode = 'new', lfOpenId = '';
+    const LF_TYPE = { AL: 'Cuti tahunan', DP: 'Day off payment', UL: 'Unpaid leave', ML: 'Melahirkan', SL: 'Sakit', MR: 'Menikah', BL: 'Kedukaan', EO: 'Extra off' };
+    function loadLform() {
+      clearMsg($('lfMsg'));
+      if (!admin) { $('lfBody').innerHTML = '<div class="card"><p class="item-note">Masuk sebagai Admin untuk membuka menu ini.</p></div>'; return Promise.resolve(); }
+      if (!lfData) $('lfBody').innerHTML = '<div class="loading">Memuat…</div>';
+      return adminApi('leaveFormList').then(function (r) { lfData = r; renderLform(); })
+        .catch(function (err) { $('lfBody').innerHTML = '<div class="card"><p class="item-note">' + esc(/tidak diizinkan/i.test(err.message) ? 'Server belum diperbarui (Deploy > New version).' : err.message) + '</p></div>'; });
+    }
+    function renderLform() {
+      const q = ($('lfSearch').value || '').trim().toLowerCase();
+      let list = ((lfData && lfData.items) || []).filter(function (x) { return !q || (x.name + ' ' + x.id).toLowerCase().indexOf(q) !== -1; });
+      if (lfMode === 'new' && !q) list = list.filter(function (x) { return !x.sent; });
+      if (!list.length) { $('lfBody').innerHTML = '<div class="card"><p class="item-note">' + (lfMode === 'new' && !q ? 'Semua form cuti yang disetujui sudah dikirim. 👍' : 'Tidak ada data.') + '</p></div>'; return; }
+      $('lfBody').innerHTML = '<div class="card dir-list">' + list.map(function (x) {
+        const open = lfOpenId === x.id;
+        return '<div class="doc-staff' + (open ? ' open' : '') + '"><div class="doc-staff-head" data-lf-open="' + esc(x.id) + '"><span class="av">' + esc(x.type) + '</span>' +
+          '<span class="dir-text"><b>' + esc(x.name) + '</b><span>' + esc(LF_TYPE[x.type] || x.type) + ' · ' + esc(x.startText) + (x.endText !== x.startText ? '–' + esc(x.endText) : '') + ' · ' + x.days + ' hari</span>' +
+          '<span class="doc-chips">' + (x.sent ? '<span class="doc-chip ok">Terkirim ' + esc(x.sent.split(' ke ')[0]) + '</span>' : '<span class="doc-chip warn">Belum dikirim</span>') +
+          (x.hasDc ? '<span class="doc-chip">+ surat dokter</span>' : '') + '<span class="doc-chip">Disetujui ' + esc(x.approver || '-') + '</span></span></span>' +
+          '<span class="action-arrow">' + (open ? '▾' : '›') + '</span></div>' +
+          (open ? '<div class="offb-detail">' +
+            '<button class="btn btn-ghost" type="button" data-lf-pdf="' + esc(x.id) + '" style="width:100%">📄 Unduh PDF</button>' +
+            '<label>Kepada (Department Head)</label><input type="email" id="lfTo" value="' + esc(lfData.to || '') + '" placeholder="email@nuanu.com">' +
+            '<label>CC</label><input type="text" id="lfCc" value="' + esc(lfData.cc || '') + '">' +
+            '<label>Catatan (opsional)</label><input type="text" id="lfNote" maxlength="300">' +
+            '<button class="btn btn-primary" type="button" data-lf-send="' + esc(x.id) + '">✉️ Kirim email dengan PDF</button>' +
+            (x.sent ? '<p class="muted-sm" style="margin-top:8px">Terakhir: ' + esc(x.sent) + '</p>' : '') + '</div>' : '') + '</div>';
+      }).join('') + '</div>';
+    }
+    function saveB64(name, b64, mime) {
+      const bin = atob(b64), arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const url = URL.createObjectURL(new Blob([arr], { type: mime || 'application/pdf' }));
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    }
+    $('lfBody').addEventListener('click', function (e) {
+      const h = e.target.closest('[data-lf-open]');
+      if (h) { const id = h.getAttribute('data-lf-open'); lfOpenId = lfOpenId === id ? '' : id; renderLform(); return; }
+      const pb = e.target.closest('[data-lf-pdf]');
+      if (pb) {
+        busy(pb, true, 'Membuat PDF…');
+        adminApi('leaveFormPdf', pb.getAttribute('data-lf-pdf')).then(function (r) {
+          saveB64(r.name, r.base64);
+          if (r.dcBase64) setTimeout(function () { saveB64(r.dcName, r.dcBase64); }, 600);
+        }).catch(function (err) { showMsg($('lfMsg'), 'error', err.message); }).then(function () { busy(pb, false); });
+        return;
+      }
+      const sb = e.target.closest('[data-lf-send]');
+      if (sb) {
+        const to = $('lfTo').value.trim(), cc = $('lfCc').value.trim();
+        if (!to) { showMsg($('lfMsg'), 'error', 'Isi email Department Head.'); $('lfTo').focus(); return; }
+        if (!confirm('Kirim form cuti ke ' + to + (cc ? ' (cc ' + cc + ')' : '') + '?')) return;
+        busy(sb, true, 'Mengirim…');
+        adminApi('leaveFormSend', sb.getAttribute('data-lf-send'), to, cc, $('lfNote').value.trim()).then(function () {
+          if (lfData) lfData.to = to;
+          toast('Form cuti terkirim ke ' + to + '.'); lfOpenId = ''; return loadLform();
+        }).catch(function (err) { showMsg($('lfMsg'), 'error', err.message); busy(sb, false); });
+      }
+    });
+    $('lfSegNew').addEventListener('click', function () { lfMode = 'new'; this.setAttribute('aria-pressed', 'true'); $('lfSegAll').setAttribute('aria-pressed', 'false'); renderLform(); });
+    $('lfSegAll').addEventListener('click', function () { lfMode = 'all'; this.setAttribute('aria-pressed', 'true'); $('lfSegNew').setAttribute('aria-pressed', 'false'); renderLform(); });
+    $('lfSearch').addEventListener('input', renderLform);
+
     // ---------- Role: Staff / Manager / Admin ----------
     function hasRole(r) {
       if (!current || !current.roles) return false;
@@ -5193,6 +5278,7 @@
       $('dirOpen').hidden = !current;
       $('docsOpen').hidden = !(adm || hr || (admin && !admin.reportOnly));
       $('slipOpen').hidden = !current;
+      $('lformOpen').hidden = !(adm && admin && !admin.reportOnly && !admin.hr);
       $('resignOpen').hidden = !current || isMgmt();
       $('offbOpen').hidden = !(mgr || adm || hr);
       $('trainOpen').hidden = !(adm || hr || (admin && !admin.reportOnly));

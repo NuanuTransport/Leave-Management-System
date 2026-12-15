@@ -1677,6 +1677,18 @@
       <h2 class="page-title">Form cuti (PDF)</h2>
       <p class="muted-sm" style="margin:0 0 10px">Form "Application for Leave" untuk cuti / sakit yang sudah disetujui. Sakit (SL) otomatis menyertakan surat dokter.</p>
       <div class="seg" style="margin-bottom:10px"><button type="button" id="lfSegNew" aria-pressed="true">Belum dikirim</button><button type="button" id="lfSegAll" aria-pressed="false">Semua</button></div>
+      <div class="card" style="padding:12px;margin-bottom:10px">
+        <div class="row-2">
+          <div><label for="lfFrom">Periode cuti dari</label><input type="date" id="lfFrom"></div>
+          <div><label for="lfTo2">Sampai</label><input type="date" id="lfTo2"></div>
+        </div>
+        <div class="chip-row" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+          <button type="button" class="doc-chip" data-lf-per="this">Bulan ini</button>
+          <button type="button" class="doc-chip" data-lf-per="last">Bulan lalu</button>
+          <button type="button" class="doc-chip" data-lf-per="reset">60 hari terakhir</button>
+        </div>
+        <p class="muted-sm" id="lfPerInfo" style="margin:8px 0 0">Menampilkan cuti yang disetujui dalam 60 hari terakhir.</p>
+      </div>
       <input type="search" id="lfSearch" class="dir-search" placeholder="Cari nama / ID pengajuan" autocomplete="off">
       <button class="btn btn-ghost" type="button" id="lfAll" style="width:100%;margin-bottom:10px" hidden>⬇️ Unduh semua PDF</button>
       <div class="msg" id="lfMsg"></div>
@@ -2190,7 +2202,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-15.7';
+    const APP_VERSION = '2026-12-15.8';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -5194,7 +5206,10 @@
       clearMsg($('lfMsg'));
       if (!admin) { $('lfBody').innerHTML = '<div class="card"><p class="item-note">Masuk sebagai Admin untuk membuka menu ini.</p></div>'; return Promise.resolve(); }
       if (!lfData) $('lfBody').innerHTML = '<div class="loading">Memuat…</div>';
-      return adminApi('leaveFormList').then(function (r) { lfData = r; renderLform(); })
+      const f = $('lfFrom').value, t = $('lfTo2').value;
+      if (f && t && f > t) { showMsg($('lfMsg'), 'error', 'Tanggal "Dari" tidak boleh setelah tanggal "Sampai".'); return Promise.resolve(); }
+      $('lfPerInfo').textContent = (f || t) ? 'Menampilkan cuti yang tanggalnya masuk periode ' + (f ? fmtYmd(f) : 'awal') + ' – ' + (t ? fmtYmd(t) : 'sekarang') + '.' : 'Menampilkan cuti yang disetujui dalam 60 hari terakhir.';
+      return adminApi('leaveFormList', f, t).then(function (r) { lfData = r; renderLform(); })
         .catch(function (err) { $('lfBody').innerHTML = '<div class="card"><p class="item-note">' + esc(/tidak diizinkan/i.test(err.message) ? 'Server belum diperbarui (Deploy > New version).' : err.message) + '</p></div>'; });
     }
     function renderLform() {
@@ -5254,6 +5269,25 @@
     $('lfSegNew').addEventListener('click', function () { lfMode = 'new'; this.setAttribute('aria-pressed', 'true'); $('lfSegAll').setAttribute('aria-pressed', 'false'); renderLform(); });
     $('lfSegAll').addEventListener('click', function () { lfMode = 'all'; this.setAttribute('aria-pressed', 'true'); $('lfSegNew').setAttribute('aria-pressed', 'false'); renderLform(); });
     $('lfSearch').addEventListener('input', renderLform);
+    function fmtYmd(v) { const p = String(v).split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : v; }
+    function ymdOf(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function lfPeriodChanged() {
+      // dengan periode, tampilkan semua (terkirim & belum) agar unduhan sesuai periode
+      if ($('lfFrom').value || $('lfTo2').value) { lfMode = 'all'; $('lfSegAll').setAttribute('aria-pressed', 'true'); $('lfSegNew').setAttribute('aria-pressed', 'false'); }
+      lfOpenId = ''; lfData = null; loadLform();
+    }
+    $('lfFrom').addEventListener('change', lfPeriodChanged);
+    $('lfTo2').addEventListener('change', lfPeriodChanged);
+    document.querySelectorAll('[data-lf-per]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const k = b.getAttribute('data-lf-per'), now = new Date();
+        if (k === 'reset') { $('lfFrom').value = ''; $('lfTo2').value = ''; lfMode = 'new'; $('lfSegNew').setAttribute('aria-pressed', 'true'); $('lfSegAll').setAttribute('aria-pressed', 'false'); lfOpenId = ''; lfData = null; loadLform(); return; }
+        const m = k === 'this' ? now.getMonth() : now.getMonth() - 1;
+        $('lfFrom').value = ymdOf(new Date(now.getFullYear(), m, 1));
+        $('lfTo2').value = ymdOf(new Date(now.getFullYear(), m + 1, 0));
+        lfPeriodChanged();
+      });
+    });
     // Unduh semua: tiap pengajuan jadi file PDF sendiri (tidak digabung)
     $('lfAll').addEventListener('click', function () {
       const btn = this, list = lfShown.slice();

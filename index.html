@@ -1194,6 +1194,11 @@
     }
 .lf-cat{border:1px solid var(--line, #d6ddd9);background:#fff;color:#334;border-radius:999px;padding:6px 11px;font:inherit;font-size:12.5px;cursor:pointer}
     .lf-cat.on{background:var(--canopy, #1E5246);border-color:var(--canopy, #1E5246);color:#fff;font-weight:600}
+    .install-link{display:block;width:100%;margin-top:10px;padding:11px 12px;border:1.5px dashed var(--canopy, #1E5246);border-radius:12px;background:transparent;color:var(--canopy, #1E5246);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+    .install-box{margin-top:10px;padding:12px 14px;border-radius:12px;background:#EEF3EF;color:#25362f;font-size:13.5px;line-height:1.5}
+    .install-box ol{margin:6px 0 0;padding-left:20px}.install-box li{margin:3px 0}
+    .install-box .ib-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+    .install-box .ib-actions button{border:1px solid #c9d6ce;background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
 </style>
 </head>
 
@@ -1285,6 +1290,8 @@
               <input type="password" id="loginPass" autocomplete="current-password" placeholder="Password manager / admin">
             </div>
             <button class="btn btn-primary login-btn" type="button" id="loginBtn">Masuk</button>
+            <button class="install-link" type="button" id="loginInstall" hidden>📲 Download / Install aplikasi ke HP</button>
+            <div class="install-box" id="loginInstallTip" hidden></div>
           </div>
           <div id="pinStep" hidden>
             <h2 id="pinTitle">Masukkan PIN</h2>
@@ -1586,10 +1593,10 @@
         </button>
         <button class="menu-item" type="button" id="installApp" hidden>
           <span class="menu-ic" aria-hidden="true">📲</span>
-          <span class="menu-text"><strong>Pasang di HP</strong><span id="installSub">Tambahkan ikon aplikasi ke layar utama</span></span>
+          <span class="menu-text"><strong>Download / Install aplikasi</strong><span id="installSub">Pasang ikon aplikasi di layar utama HP / laptop</span></span>
           <span class="action-arrow" aria-hidden="true">›</span>
         </button>
-        <div class="install-tip" id="installTip" hidden></div>
+        <div class="install-box" id="installTip" hidden style="margin:0 12px 12px"></div>
         <button class="menu-item" type="button" id="moreChange">
           <span class="menu-ic" aria-hidden="true">👤</span>
           <span class="menu-text"><strong>Ganti karyawan</strong><span>Keluar dan pilih nama lain</span></span>
@@ -2214,7 +2221,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-15.13';
+    const APP_VERSION = '2026-12-15.14';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -4259,28 +4266,55 @@
       setTimeout(function () { check(true); }, 2500);
       setInterval(function () { if (document.visibilityState === 'visible') check(true); }, 2 * 60 * 1000);
     })();
-    window.addEventListener('beforeinstallprompt', function (e) {
-      e.preventDefault();
-      installEvt = e;
-      if (!isStandalone) $('installApp').hidden = false;
-    });
-    if (!isStandalone && isIOS) $('installApp').hidden = false;
-    $('installApp').addEventListener('click', function () {
+    // ---------- Download / Install aplikasi (PWA) ----------
+    const UA = navigator.userAgent || '';
+    const isAndroid = /android/i.test(UA);
+    const isInApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|Telegram|; wv\)|MicroMessenger/i.test(UA);
+    const isSamsung = /SamsungBrowser/i.test(UA);
+    const isIOSSafari = isIOS && /Safari/i.test(UA) && !/CriOS|FxiOS|EdgiOS|GSA|OPiOS/i.test(UA) && !isInApp;
+    const APP_LINK = location.origin + location.pathname.replace(/index\.html$/, '');
+    function installSteps() {
+      if (isInApp) return '<b>Buka dulu di browser.</b> Aplikasi tidak bisa dipasang dari dalam WhatsApp / Telegram / Instagram.' +
+        '<ol><li>Ketuk menu <b>⋮</b> atau <b>…</b> di pojok kanan atas</li><li>Pilih <b>Buka di Chrome</b>' + (isIOS ? ' / <b>Buka di Safari</b>' : '') + '</li><li>Ketuk lagi tombol <b>Download / Install aplikasi</b></li></ol>' +
+        'Atau salin link di bawah lalu tempel di ' + (isIOS ? 'Safari' : 'Chrome') + '.';
+      if (isIOS && !isIOSSafari) return '<b>Di iPhone, pemasangan hanya bisa lewat Safari.</b><ol><li>Salin link di bawah</li><li>Buka <b>Safari</b>, tempel link-nya</li><li>Ketuk <b>Bagikan</b> (kotak dengan panah ke atas) → <b>Tambah ke Layar Utama</b> → <b>Tambah</b></li></ol>';
+      if (isIOS) return '<b>Pasang di iPhone / iPad:</b><ol><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas) di bawah layar</li><li>Gulir lalu pilih <b>Tambah ke Layar Utama</b></li><li>Ketuk <b>Tambah</b> — ikon Leave Management muncul di layar utama</li></ol>';
+      if (isSamsung) return '<b>Pasang di Samsung Internet:</b><ol><li>Ketuk menu <b>≡</b> di kanan bawah</li><li>Pilih <b>Tambahkan halaman ke</b> → <b>Layar Beranda</b></li><li>Ketuk <b>Tambahkan</b></li></ol>';
+      if (isAndroid) return '<b>Pasang di Android (Chrome):</b><ol><li>Ketuk menu <b>⋮</b> di kanan atas</li><li>Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b></li><li>Ketuk <b>Instal</b></li></ol>';
+      return '<b>Pasang di laptop / PC (Chrome atau Edge):</b><ol><li>Klik ikon <b>Instal</b> (layar dengan panah ke bawah) di ujung kanan kolom alamat</li><li>Atau buka menu <b>⋮</b> → <b>Simpan dan bagikan</b> / <b>Aplikasi</b> → <b>Instal halaman sebagai aplikasi</b></li><li>Klik <b>Instal</b> — aplikasi bisa dibuka dari Start Menu / Desktop</li></ol>';
+    }
+    function showInstallTip(tip) {
+      tip.hidden = false;
+      tip.innerHTML = installSteps() + '<div class="ib-actions"><button type="button" data-ib="copy">🔗 Salin link aplikasi</button><button type="button" data-ib="close">Tutup</button></div>';
+    }
+    function doInstall(tip) {
       if (installEvt) {
         installEvt.prompt();
         installEvt.userChoice.then(function (c) {
-          if (c && c.outcome === 'accepted') $('installApp').hidden = true;
+          if (c && c.outcome === 'accepted') { hideInstall(); toast('Aplikasi dipasang. Buka dari ikon di layar utama.'); }
           installEvt = null;
-        });
+        }).catch(function () { installEvt = null; });
         return;
       }
-      const tip = $('installTip');
-      tip.hidden = !tip.hidden;
-      tip.innerHTML = isIOS
-        ? 'Di iPhone: buka di <strong>Safari</strong>, ketuk tombol <strong>Bagikan</strong> (kotak dengan panah ke atas), lalu pilih <strong>Tambah ke Layar Utama</strong>.'
-        : 'Buka menu browser (titik tiga di kanan atas), lalu pilih <strong>Instal aplikasi</strong> atau <strong>Tambahkan ke layar utama</strong>.';
-    });
-    window.addEventListener('appinstalled', function () { $('installApp').hidden = true; $('installTip').hidden = true; });
+      if (!tip.hidden) { tip.hidden = true; return; }
+      showInstallTip(tip);
+    }
+    function hideInstall() { ['installApp', 'installTip', 'loginInstall', 'loginInstallTip'].forEach(function (id) { if ($(id)) $(id).hidden = true; }); }
+    function onTipClick(e) {
+      const b = e.target.closest('[data-ib]'); if (!b) return;
+      const tip = e.currentTarget;
+      if (b.getAttribute('data-ib') === 'close') { tip.hidden = true; return; }
+      const done = function () { toast('Link disalin: ' + APP_LINK); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(APP_LINK).then(done).catch(function () { prompt('Salin link ini:', APP_LINK); });
+      else prompt('Salin link ini:', APP_LINK);
+    }
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; });
+    if (!isStandalone) { $('installApp').hidden = false; $('loginInstall').hidden = false; }
+    $('installApp').addEventListener('click', function () { doInstall($('installTip')); });
+    $('loginInstall').addEventListener('click', function () { doInstall($('loginInstallTip')); });
+    $('installTip').addEventListener('click', onTipClick);
+    $('loginInstallTip').addEventListener('click', onTipClick);
+    window.addEventListener('appinstalled', function () { hideInstall(); });
 
     // ---------- Kotak masuk & pengumuman ----------
     let inbox = null;

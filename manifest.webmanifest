@@ -1,0 +1,33 @@
+{
+  "name": "Leave Management System - Nuanu Transport",
+  "short_name": "Leave Management",
+  "description": "Leave Management System Nuanu Transport: cuti, sakit, CT, tukar shift, jadwal & absen",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#E9EDE6",
+  "theme_color": "#1E5246",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "nuanu-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "nuanu-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "nuanu-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./"
+}

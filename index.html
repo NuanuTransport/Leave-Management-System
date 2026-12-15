@@ -2214,7 +2214,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-15.12';
+    const APP_VERSION = '2026-12-15.13';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -4488,7 +4488,7 @@
       if (!$('panel-dash').hidden) jobs.push(loadDash());
       if (!$('panel-offb').hidden) jobs.push(loadOffb());
       if (!$('panel-train').hidden) jobs.push(loadTraining());
-      if (!$('panel-lform').hidden) jobs.push(loadLform());
+      if (!$('panel-lform').hidden && (manual || (!lfOpenId && !lfAllRunning))) jobs.push(loadLform());
       if (!$('allCard').hidden && isMgmt()) jobs.push(loadAll(allOffset));
       if (!$('panel-profile').hidden) jobs.push(loadProfile());
       if (current) jobs.push(loadDirectory(!$('panel-dir').hidden));
@@ -5270,7 +5270,7 @@
           '<span class="action-arrow">' + (open ? '▾' : '›') + '</span></div>' +
           (open ? '<div class="offb-detail">' +
             '<button class="btn btn-ghost" type="button" data-lf-pdf="' + esc(x.id) + '" style="width:100%">📄 Unduh PDF</button>' +
-            '<label>Kepada (Department Head)</label><input type="email" id="lfTo" value="' + esc(lfData.to || '') + '" placeholder="email@nuanu.com">' +
+            '<label>Kepada (Department Head)</label><input type="email" id="lfTo" value="' + esc(lfData.to || '') + '" placeholder="nama@nuanu.com">' + '<p class="muted-sm" style="margin:4px 0 0">Hanya alamat @nuanu.com.</p>' +
             '<label>CC</label><input type="text" id="lfCc" value="' + esc(lfData.cc || '') + '">' +
             '<label>Catatan (opsional)</label><input type="text" id="lfNote" maxlength="300">' +
             '<button class="btn btn-primary" type="button" data-lf-send="' + esc(x.id) + '">✉️ Kirim email dengan PDF</button>' +
@@ -5300,6 +5300,8 @@
       if (sb) {
         const to = $('lfTo').value.trim(), cc = $('lfCc').value.trim();
         if (!to) { showMsg($('lfMsg'), 'error', 'Isi email Department Head.'); $('lfTo').focus(); return; }
+        const outside = (to + ',' + cc).split(/[,;\s]+/).filter(function (e) { return e && !/@nuanu\.com$/i.test(e.trim()); });
+        if (outside.length) { showMsg($('lfMsg'), 'error', 'Form cuti hanya boleh dikirim ke email @nuanu.com. Periksa: ' + outside.join(', ')); return; }
         if (!confirm('Kirim form cuti ke ' + to + (cc ? ' (cc ' + cc + ')' : '') + '?')) return;
         busy(sb, true, 'Mengirim…');
         adminApi('leaveFormSend', sb.getAttribute('data-lf-send'), to, cc, $('lfNote').value.trim()).then(function () {

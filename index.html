@@ -1678,6 +1678,7 @@
       <p class="muted-sm" style="margin:0 0 10px">Form "Application for Leave" untuk cuti / sakit yang sudah disetujui. Sakit (SL) otomatis menyertakan surat dokter.</p>
       <div class="seg" style="margin-bottom:10px"><button type="button" id="lfSegNew" aria-pressed="true">Belum dikirim</button><button type="button" id="lfSegAll" aria-pressed="false">Semua</button></div>
       <input type="search" id="lfSearch" class="dir-search" placeholder="Cari nama / ID pengajuan" autocomplete="off">
+      <button class="btn btn-ghost" type="button" id="lfAll" style="width:100%;margin-bottom:10px" hidden>⬇️ Unduh semua PDF</button>
       <div class="msg" id="lfMsg"></div>
       <div id="lfBody"><div class="loading">Memuat…</div></div>
     </section>
@@ -2189,7 +2190,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-15.6';
+    const APP_VERSION = '2026-12-15.7';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -5187,7 +5188,7 @@
     });
 
     // ---------- Form cuti (PDF) untuk admin ----------
-    let lfData = null, lfMode = 'new', lfOpenId = '';
+    let lfData = null, lfMode = 'new', lfOpenId = '', lfShown = [], lfAllRunning = false;
     const LF_TYPE = { AL: 'Cuti tahunan', DP: 'Day off payment', UL: 'Unpaid leave', ML: 'Melahirkan', SL: 'Sakit', MR: 'Menikah', BL: 'Kedukaan', EO: 'Extra off' };
     function loadLform() {
       clearMsg($('lfMsg'));
@@ -5200,6 +5201,8 @@
       const q = ($('lfSearch').value || '').trim().toLowerCase();
       let list = ((lfData && lfData.items) || []).filter(function (x) { return !q || (x.name + ' ' + x.id).toLowerCase().indexOf(q) !== -1; });
       if (lfMode === 'new' && !q) list = list.filter(function (x) { return !x.sent; });
+      lfShown = list;
+      if (!lfAllRunning) { $('lfAll').hidden = !list.length; $('lfAll').textContent = '⬇️ Unduh semua PDF (' + list.length + ' file' + ')'; }
       if (!list.length) { $('lfBody').innerHTML = '<div class="card"><p class="item-note">' + (lfMode === 'new' && !q ? 'Semua form cuti yang disetujui sudah dikirim. 👍' : 'Tidak ada data.') + '</p></div>'; return; }
       $('lfBody').innerHTML = '<div class="card dir-list">' + list.map(function (x) {
         const open = lfOpenId === x.id;
@@ -5251,6 +5254,30 @@
     $('lfSegNew').addEventListener('click', function () { lfMode = 'new'; this.setAttribute('aria-pressed', 'true'); $('lfSegAll').setAttribute('aria-pressed', 'false'); renderLform(); });
     $('lfSegAll').addEventListener('click', function () { lfMode = 'all'; this.setAttribute('aria-pressed', 'true'); $('lfSegNew').setAttribute('aria-pressed', 'false'); renderLform(); });
     $('lfSearch').addEventListener('input', renderLform);
+    // Unduh semua: tiap pengajuan jadi file PDF sendiri (tidak digabung)
+    $('lfAll').addEventListener('click', function () {
+      const btn = this, list = lfShown.slice();
+      if (!list.length || lfAllRunning) return;
+      if (!confirm('Unduh ' + list.length + ' form cuti sebagai file PDF terpisah?\nJika browser bertanya "izinkan banyak unduhan", pilih Izinkan.')) return;
+      lfAllRunning = true; btn.disabled = true; clearMsg($('lfMsg'));
+      let i = 0, ok = 0; const fail = [];
+      function next() {
+        if (i >= list.length) {
+          lfAllRunning = false; btn.disabled = false; renderLform();
+          if (fail.length) showMsg($('lfMsg'), 'error', ok + ' file terunduh. Gagal: ' + fail.join(', '));
+          else toast(ok + ' form cuti terunduh.');
+          return;
+        }
+        const x = list[i++];
+        btn.textContent = 'Mengunduh ' + i + ' / ' + list.length + '…';
+        adminApi('leaveFormPdf', x.id).then(function (r) {
+          saveB64(r.name, r.base64); ok++;
+          if (r.dcBase64) return new Promise(function (res) { setTimeout(function () { saveB64(r.dcName, r.dcBase64); res(); }, 500); });
+        }).catch(function (err) { fail.push(x.name + ' (' + err.message + ')'); })
+          .then(function () { setTimeout(next, 700); });
+      }
+      next();
+    });
 
     // ---------- Role: Staff / Manager / Admin ----------
     function hasRole(r) {

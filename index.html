@@ -2214,7 +2214,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-15.10';
+    const APP_VERSION = '2026-12-15.12';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -2924,12 +2924,35 @@
     });
 
     // ---------- Cuti ----------
+    // true jika saldo (reguler + carryover) untuk AL/DP benar-benar 0
+    function leaveZeroBalance(t) {
+      if (!myBal) return false;
+      const raw = t === 'AL' ? myBal.alRemaining : myBal.dpRemaining;
+      if (raw === null || raw === undefined || raw === '') return false;
+      const carry = Number(t === 'AL' ? myBal.alCarryoverRemaining : myBal.dpCarryoverRemaining) || 0;
+      return Math.max(0, Number(raw) || 0) + Math.max(0, carry) <= 0;
+    }
     function updateLeaveDays() {
       const n = dayCount($('leaveStart').value, $('leaveEnd').value);
-      $('leaveDays').textContent = n > 0
+      let txt = n > 0
         ? n + ' hari' + (n > 3 ? ' — lebih dari 3 hari, hubungi Supervisor/Manager dan HR.' : '. Maksimal 3 hari berturut-turut. Hari OFF di jadwal tidak memotong saldo AL/DP.')
         : 'Tanggal selesai tidak boleh sebelum tanggal mulai.';
+      // Saldo AL/DP kurang: kelebihan hari dihitung UL (unpaid)
+      const t = $('leaveType').value;
+      if ((t === 'AL' || t === 'DP') && leaveZeroBalance(t)) {
+        $('leaveDays').textContent = '⛔ Saldo ' + t + ' kamu 0 hari. Pilih UL - Cuti Tanpa Dibayar.';
+        return;
+      }
+      if (n > 0 && (t === 'AL' || t === 'DP') && myBal) {
+        const raw = t === 'AL' ? myBal.alRemaining : myBal.dpRemaining;
+        if (raw !== null && raw !== undefined && raw !== '') {
+          const sisa = Math.max(0, Number(raw) || 0);
+          if (n > sisa) txt += ' ⚠️ Sisa ' + t + ' kamu ' + numText(sisa) + ' hari: ' + (sisa > 0 ? numText(Math.floor(sisa * 2) / 2) + ' hari ' + t + ', sisanya ' : 'semua hari ') + 'dihitung UL (cuti tanpa dibayar). Hari OFF tidak dihitung.';
+        }
+      }
+      $('leaveDays').textContent = txt;
     }
+    $('leaveType').addEventListener('change', updateLeaveDays);
     $('leaveStart').addEventListener('change', function () {
       if (!$('leaveEnd').value || $('leaveEnd').value < $('leaveStart').value) $('leaveEnd').value = $('leaveStart').value;
       updateLeaveDays();
@@ -2947,6 +2970,9 @@
       if (end < start) return showMsg(msg, 'error', 'Tanggal selesai tidak boleh sebelum tanggal mulai.');
       if (dayCount(start, end) > 3) return showMsg(msg, 'error', 'Cuti maksimal 3 hari berturut-turut. Untuk lebih dari 3 hari, hubungi Supervisor/Manager dan HR.');
       if (!reason) return showMsg(msg, 'error', 'Tulis alasan cuti.');
+      if ((type === 'AL' || type === 'DP') && leaveZeroBalance(type)) {
+        return showMsg(msg, 'error', 'Saldo ' + type + ' kamu 0 hari, jadi tidak bisa mengajukan ' + type + '. Pilih UL - Cuti Tanpa Dibayar.');
+      }
 
       const btn = $('leaveSubmit');
       busy(btn, true);
@@ -5215,7 +5241,7 @@
     let lfData = null, lfMode = 'new', lfOpenId = '', lfShown = [], lfAllRunning = false;
     let lfCats = { ALL: true };
     const LF_MAIN = ['AL', 'DP', 'SL', 'UL', 'ML'];
-    function lfCatMatch(t) { if (lfCats.ALL) return true; t = String(t || '').toUpperCase(); return LF_MAIN.indexOf(t) !== -1 ? !!lfCats[t] : !!lfCats.OTHER; }
+    function lfCatMatch(t, ul) { if (lfCats.ALL) return true; if (ul > 0 && lfCats.UL) return true; t = String(t || '').toUpperCase(); return LF_MAIN.indexOf(t) !== -1 ? !!lfCats[t] : !!lfCats.OTHER; }
     function lfCatLabel() { if (lfCats.ALL) return ''; return Object.keys(lfCats).filter(function (k) { return lfCats[k]; }).map(function (k) { return k === 'OTHER' ? 'Lainnya' : k; }).join(', '); }
     const LF_TYPE = { AL: 'Cuti tahunan', DP: 'Day off payment', UL: 'Unpaid leave', ML: 'Melahirkan', SL: 'Sakit', MR: 'Menikah', BL: 'Kedukaan', EO: 'Extra off' };
     function loadLform() {
@@ -5230,7 +5256,7 @@
     }
     function renderLform() {
       const q = ($('lfSearch').value || '').trim().toLowerCase();
-      let list = ((lfData && lfData.items) || []).filter(function (x) { return (!q || (x.name + ' ' + x.id).toLowerCase().indexOf(q) !== -1) && lfCatMatch(x.type); });
+      let list = ((lfData && lfData.items) || []).filter(function (x) { return (!q || (x.name + ' ' + x.id).toLowerCase().indexOf(q) !== -1) && lfCatMatch(x.type, x.ulDays); });
       if (lfMode === 'new' && !q) list = list.filter(function (x) { return !x.sent; });
       lfShown = list;
       if (!lfAllRunning) { $('lfAll').hidden = !list.length; $('lfAll').textContent = '⬇️ Unduh ' + (lfCatLabel() ? lfCatLabel() + ' ' : 'semua ') + 'PDF (' + list.length + ' form)'; }
@@ -5238,7 +5264,7 @@
       $('lfBody').innerHTML = '<div class="card dir-list">' + list.map(function (x) {
         const open = lfOpenId === x.id;
         return '<div class="doc-staff' + (open ? ' open' : '') + '"><div class="doc-staff-head" data-lf-open="' + esc(x.id) + '"><span class="av">' + esc(x.type) + '</span>' +
-          '<span class="dir-text"><b>' + esc(x.name) + '</b><span>' + esc(LF_TYPE[x.type] || x.type) + ' · ' + esc(x.startText) + (x.endText !== x.startText ? '–' + esc(x.endText) : '') + ' · ' + x.days + ' hari</span>' +
+          '<span class="dir-text"><b>' + esc(x.name) + '</b><span>' + esc(LF_TYPE[x.type] || x.type) + ' · ' + esc(x.startText) + (x.endText !== x.startText ? '–' + esc(x.endText) : '') + ' · ' + x.days + ' hari' + (x.ulDays > 0 ? ' (' + (x.days - x.ulDays > 0 ? (x.days - x.ulDays) + ' ' + x.type + ' + ' : '') + x.ulDays + ' UL)' : '') + '</span>' +
           '<span class="doc-chips">' + (x.sent ? '<span class="doc-chip ok">Terkirim ' + esc(x.sent.split(' ke ')[0]) + '</span>' : '<span class="doc-chip warn">Belum dikirim</span>') +
           (x.hasDc ? '<span class="doc-chip">+ surat dokter</span>' : '') + '<span class="doc-chip">Disetujui ' + esc(x.approver || '-') + '</span></span></span>' +
           '<span class="action-arrow">' + (open ? '▾' : '›') + '</span></div>' +

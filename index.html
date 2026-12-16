@@ -1283,12 +1283,14 @@
             </div>
             <label for="employeeSearch" id="loginNameLabel" class="login-lbl">Nama</label>
             <div class="picker">
-              <input type="text" id="employeeSearch" autocomplete="off" placeholder="Ketik nama Anda"
+              <input type="text" id="employeeSearch" name="nuanu-cari-nama" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="Ketik nama Anda"
                      aria-label="Cari nama atau ID karyawan" aria-controls="employeeSuggestions">
               <div class="suggestions" id="employeeSuggestions" role="listbox" hidden></div>
             </div>
             <div id="loginPassBox" hidden>
               <label for="loginPass" class="login-lbl">Password</label>
+              <!-- umpan untuk isi-otomatis browser: nama pengguna tersimpan masuk ke sini, bukan ke kolom Nama -->
+              <input type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
               <input type="password" id="loginPass" autocomplete="current-password" placeholder="Password manager / admin">
             </div>
             <button class="btn btn-primary login-btn" type="button" id="loginBtn">Masuk</button>
@@ -2223,7 +2225,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-15.16';
+    const APP_VERSION = '2026-12-16.1';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -2566,7 +2568,18 @@
         $('employeeSearch').value = emp.name;
         $('loginBtn').focus();
       });
-    $('employeeSearch').addEventListener('input', function () { loginPick = null; });
+    $('employeeSearch').addEventListener('input', function (e) { loginPick = null; if (e.isTrusted) nameTyped = true; });
+    // Hapus teks yang diisi otomatis oleh browser (mis. "bearing") jika bukan diketik pengguna
+    let nameTyped = false;
+    function clearAutofillName() {
+      const el = $('employeeSearch');
+      if (!el || nameTyped || loginPick || document.activeElement === el) return;
+      let auto = false;
+      try { auto = el.matches(':autofill') || el.matches(':-webkit-autofill'); } catch (e) {}
+      if (el.value && (auto || !nameTyped)) { el.value = ''; }
+    }
+    [200, 800, 2000].forEach(function (t) { setTimeout(clearAutofillName, t); });
+    $('employeeSearch').addEventListener('keydown', function () { nameTyped = true; });
     // HP: saat mengetik nama, geser kolom ke atas supaya daftar nama tidak tertutup keyboard
     ['employeeSearch', 'loginPass'].forEach(function (id) {
       $(id).addEventListener('focus', function () {

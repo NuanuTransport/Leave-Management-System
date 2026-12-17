@@ -1308,8 +1308,6 @@
             </div>
             <div id="loginPassBox" hidden>
               <label for="loginPass" class="login-lbl">Password</label>
-              <!-- umpan untuk isi-otomatis browser: nama pengguna tersimpan masuk ke sini, bukan ke kolom Nama -->
-              <input type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
               <input type="password" id="loginPass" autocomplete="current-password" placeholder="Password manager / admin">
             </div>
             <button class="btn btn-primary login-btn" type="button" id="loginBtn">Masuk</button>
@@ -2244,7 +2242,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-17.1';
+    const APP_VERSION = '2026-12-17.2';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT

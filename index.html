@@ -1216,7 +1216,11 @@
       /* menu bawah menempel penuh ke bawah layar */
       .bottom-nav { max-width: none; padding: 6px 8px calc(4px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; border-top: 0; box-shadow: 0 -6px 20px rgba(23,35,28,.08); }
       .bottom-nav::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 240px; background: var(--paper); }
-      .bn { padding: 7px 2px 6px; font-size: 11.5px; }
+      /* flex: tombol yang tampil selalu membagi lebar layar sama rata, berapa pun jumlahnya */
+      .bottom-nav { display: flex; align-items: stretch; gap: 4px; }
+      .bottom-nav .bn { flex: 1 1 0; min-width: 0; }
+      .bottom-nav .bn[hidden] { display: none; }
+      .bn { padding: 7px 2px 6px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .bn svg { width: 23px; height: 23px; }
       .app { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
     }
@@ -2242,7 +2246,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-17.2';
+    const APP_VERSION = '2026-12-17.3';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT

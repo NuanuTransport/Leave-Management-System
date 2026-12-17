@@ -1201,6 +1201,25 @@
     .install-box ol{margin:6px 0 0;padding-left:20px}.install-box li{margin:3px 0}
     .install-box .ib-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
     .install-box .ib-actions button{border:1px solid #c9d6ce;background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+    /* ---------- HP: area status bar (atas) & home indicator (bawah) ---------- */
+    @media (max-width: 1023px) {
+      .app { padding-top: calc(14px + env(safe-area-inset-top)); }
+      .login { padding-top: calc(24px + env(safe-area-inset-top)); padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+      .tabs { top: env(safe-area-inset-top); }
+      /* latar di belakang jam/baterai agar isi yang digulir tidak menabrak status bar */
+      body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--stone); z-index: 45; pointer-events: none; }
+      .top { gap: 8px; }
+      .top > div:first-child { min-width: 0; }
+      .top h1 { font-size: 19px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .top p { font-size: 12.5px; }
+      .top-right { flex: none; }
+      /* menu bawah menempel penuh ke bawah layar */
+      .bottom-nav { max-width: none; padding: 6px 8px calc(4px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; border-top: 0; box-shadow: 0 -6px 20px rgba(23,35,28,.08); }
+      .bottom-nav::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 240px; background: var(--paper); }
+      .bn { padding: 7px 2px 6px; font-size: 11.5px; }
+      .bn svg { width: 23px; height: 23px; }
+      .app { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+    }
 </style>
 </head>
 
@@ -2225,7 +2244,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-16.1';
+    const APP_VERSION = '2026-12-17.1';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT

@@ -1204,7 +1204,9 @@
     /* ---------- HP: area status bar (atas) & home indicator (bawah) ---------- */
     @media (max-width: 1023px) {
       .app { padding-top: calc(14px + env(safe-area-inset-top)); }
-      .login { padding-top: calc(24px + env(safe-area-inset-top)); padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+      .login { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+      .login.kb-open .login-card { padding-bottom: 70vh; }
+      @media (max-width: 760px) { .login { display: block; } .login-card { min-height: 100%; } }
       .tabs { top: env(safe-area-inset-top); }
       /* latar di belakang jam/baterai agar isi yang digulir tidak menabrak status bar */
       body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--stone); z-index: 45; pointer-events: none; }
@@ -2246,7 +2248,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-17.3';
+    const APP_VERSION = '2026-12-17.4';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -2602,11 +2604,34 @@
     [200, 800, 2000].forEach(function (t) { setTimeout(clearAutofillName, t); });
     $('employeeSearch').addEventListener('keydown', function () { nameTyped = true; });
     // HP: saat mengetik nama, geser kolom ke atas supaya daftar nama tidak tertutup keyboard
+    // Kolom diletakkan sedikit di bawah status bar (tidak tertutup jam/baterai), daftar nama tampil di bawahnya.
+    function loginFieldIntoView(el) {
+      if (window.innerWidth > 760) return;
+      const box = $('loginScreen');
+      if (!box) return;
+      const vv = window.visualViewport;
+      let safeTop = 0;
+      try { const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top);visibility:hidden'; document.body.appendChild(pr); safeTop = pr.offsetHeight || 0; pr.remove(); } catch (e) {}
+      const label = document.querySelector('label[for="' + el.id + '"]') || el;
+      const top = label.getBoundingClientRect().top - (vv ? vv.offsetTop : 0);
+      const want = safeTop + 16;                       // jarak dari atas layar yang terlihat
+      const delta = top - want;
+      if (Math.abs(delta) > 8) box.scrollBy({ top: delta, behavior: 'smooth' });
+    }
     ['employeeSearch', 'loginPass'].forEach(function (id) {
       $(id).addEventListener('focus', function () {
         if (window.innerWidth > 760) return;
         const el = this;
-        setTimeout(function () { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 300);
+        $('loginScreen').classList.add('kb-open');
+        [120, 450].forEach(function (t) { setTimeout(function () { if (document.activeElement === el) loginFieldIntoView(el); }, t); });
+      });
+      $(id).addEventListener('blur', function () {
+        setTimeout(function () {
+          const a = document.activeElement;
+          if (a && (a.id === 'employeeSearch' || a.id === 'loginPass')) return;
+          $('loginScreen').classList.remove('kb-open');
+          $('loginScreen').scrollTo({ top: 0, behavior: 'smooth' });
+        }, 200);
       });
     });
     $('employeeSearch').addEventListener('keydown', function (e) {

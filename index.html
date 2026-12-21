@@ -1359,6 +1359,14 @@
       </div>
     </header>
 
+    <!-- Notifikasi ulang tahun untuk admin -->
+    <div id="bdayBanner" hidden style="display:none;align-items:center;gap:10px;background:#FBF3E4;border:1px solid #E9D3A8;color:#5C3A08;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px">
+      <span aria-hidden="true" style="font-size:22px">🎂</span>
+      <span style="flex:1;min-width:0"><b>Ulang tahun hari ini:</b> <span id="bdayBannerNames"></span></span>
+      <button type="button" id="bdayBannerGo" style="min-height:40px;padding:0 12px;border:0;border-radius:10px;background:#1E5246;color:#fff;font-weight:600;font-size:13px;flex-shrink:0">Buat kartu</button>
+      <button type="button" id="bdayBannerX" aria-label="Tutup notifikasi" style="min-width:36px;min-height:40px;border:0;background:transparent;color:#5C3A08;font-size:20px;flex-shrink:0">×</button>
+    </div>
+
     <!-- ================= TAB: DATA KARYAWAN ================= -->
     <!-- ================= DASHBOARD ADMIN / MANAGER ================= -->
     <section class="panel" id="panel-dash" hidden>
@@ -2272,7 +2280,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-21.4';
+    const APP_VERSION = '2026-12-21.5';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -4615,6 +4623,7 @@
       $('refreshBtn').classList.add('spin');
       const jobs = [];
       if (window.checkAppUpdate) jobs.push(window.checkAppUpdate());
+      if (admin) jobs.push(checkBdayNotif(false));
       if (!current) jobs.push(loadEmployees());
       if (current) {
         const vis = function (id) { const el = $(id); return el && !el.hidden; };
@@ -5385,6 +5394,35 @@
         hrData.months.map(function (m) { return [m.label, m.headcount, m.hires, m.exits, m.turnover, m.leave.AL, m.leave.DP, m.leave.SL, m.leave.LAIN, m.present, m.late, m.ta, m.workHours, m.otHours]; }));
     });
 
+    // ---------- Notifikasi ulang tahun untuk admin (banner + angka di menu) ----------
+    let bdayToday = [], bdayCheckedAt = 0;
+    function bdayKey() { return 'bdayDismiss_' + todayIso(); }
+    function renderBdayNotif() {
+      const on = !!(admin && !admin.reportOnly) && bdayToday.length > 0;
+      let dismissed = false;
+      try { dismissed = localStorage.getItem(bdayKey()) === '1'; } catch (e) {}
+      $('bdayBanner').hidden = !on || dismissed;
+      $('bdayBanner').style.display = $('bdayBanner').hidden ? 'none' : 'flex';
+      $('bdayBannerNames').textContent = bdayToday.map(function (p) { return p.name; }).join(', ');
+      const strong = $('bdayOpen').querySelector('strong');
+      let badge = strong.querySelector('.bday-n');
+      if (on) {
+        if (!badge) { badge = document.createElement('b'); badge.className = 'bday-n'; badge.setAttribute('style', 'margin-left:6px;background:#B42318;color:#fff;border-radius:9px;font-size:11px;padding:1px 7px;vertical-align:middle'); strong.appendChild(badge); }
+        badge.textContent = bdayToday.length + ' hari ini';
+      } else if (badge) badge.remove();
+    }
+    function checkBdayNotif(force) {
+      if (!admin || admin.reportOnly) { bdayToday = []; renderBdayNotif(); return Promise.resolve(); }
+      if (!force && Date.now() - bdayCheckedAt < 30 * 60000) { renderBdayNotif(); return Promise.resolve(); }
+      bdayCheckedAt = Date.now();
+      return adminApi('adminBdayToday').then(function (r) { bdayToday = (r && r.today) || []; renderBdayNotif(); }).catch(function () {});
+    }
+    $('bdayBannerGo').addEventListener('click', function () { setTab('bday'); });
+    $('bdayBannerX').addEventListener('click', function () {
+      try { localStorage.setItem(bdayKey(), '1'); } catch (e) {}
+      renderBdayNotif();
+    });
+
     // ---------- Kartu ulang tahun (admin) ----------
     function loadBday() {
       clearMsg($('bdayPMsg'));
@@ -5603,6 +5641,7 @@
         apprApi('approverPending').then(function (items) { setApprBadge((items || []).length); }).catch(function () {});
       }
       renderRoleUI();
+      if (admin) checkBdayNotif(true);
       if ((landingRole === 'manager' || landingRole === 'admin' || landingRole === 'hr') && admin) { landingRole = ''; staffView = false; dashData = null; schedAllDefault = true; setTab('data'); }
       else landingRole = '';
     }
@@ -5610,6 +5649,7 @@
       if (approver && approver.fromRole) { approver = null; saveApprover(); }
       if (admin && admin.fromRole) { admin = null; saveAdmin(); }
       setApprBadge(0);
+      bdayToday = []; renderBdayNotif();
       current = null;
       sessionRole = 'staff';
       pendingRole = null;
@@ -5831,6 +5871,7 @@
         if (!$('repMonth').value) $('repMonth').value = todayIso().slice(0, 7);
         loadReport();
       }
+      checkBdayNotif(on);
     }
     $('adminOpen').addEventListener('click', function () { setTab('admin'); });
     $('moreChange').addEventListener('click', function () { logout(); });

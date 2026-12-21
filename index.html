@@ -1734,7 +1734,7 @@
     <section class="panel" id="panel-bday" hidden>
       <button class="back-link" type="button" data-goto="more">‹ Lainnya</button>
       <h2 class="page-title">Kartu ulang tahun</h2>
-      <p class="muted-sm" style="margin:0 0 10px">Tekan <b>Buat kartu</b>, lalu <b>Kirim ke WhatsApp</b> dan pilih grup. Yang terkirim adalah gambar kartu ucapan. Tanggal lahir diambil dari kolom Birth Date di tab EMPLOYEE.</p>
+      <p class="muted-sm" style="margin:0 0 10px">Tekan <b>Buat kartu</b>, lalu <b>Kirim ke WhatsApp</b> dan pilih grup. Yang terkirim hanya gambar kartu (ucapan sudah ada di kartu). Tanggal lahir diambil dari kolom Birth Date di tab EMPLOYEE.</p>
       <div class="msg" id="bdayPMsg"></div>
       <div id="bdayBody"><div class="loading">Memuat…</div></div>
     </section>
@@ -2280,7 +2280,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-21.6';
+    const APP_VERSION = '2026-12-21.8';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -5441,7 +5441,7 @@
           const g = byDate[k];
           return '<div class="card" style="display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:10px;background:#FBF3E4;border:1px solid #E9D3A8">' +
             '<span style="flex:1;min-width:0;font-size:14px"><b>' + g.length + ' orang ulang tahun ' + esc(g[0].dateText) + ' (' + esc(when(g[0])) + ')</b><br><small>' + esc(g.map(function (x) { return x.name; }).join(', ')) + '</small></span>' +
-            '<button type="button" class="btn btn-primary" style="width:auto;margin:0;flex-shrink:0;min-height:44px;padding:0 14px" data-bday-group="' + esc(k) + '">Kirim sekaligus</button></div>';
+            '<button type="button" class="btn btn-primary" style="width:auto;margin:0;flex-shrink:0;min-height:44px;padding:0 14px" data-bday-group="' + esc(k) + '">Buat semua kartu</button></div>';
         }).join('');
         html += list.length ? '<div class="card act-list">' + list.map(function (x) {
           return '<div class="up-row" style="display:flex;align-items:center;gap:10px"><span class="av" style="flex-shrink:0;width:40px;height:40px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff;background:var(--fern)">' + avInner(x) + '</span>' +
@@ -6051,8 +6051,7 @@
         '<canvas id="bdayCanvas" width="1080" height="1080" style="width:100%;height:auto;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.12);background:#F6F1E7"></canvas>' +
         '<button id="bdayShare" type="button" disabled style="min-height:52px;border:0;border-radius:12px;background:#1E5246;color:#fff;font-size:17px;font-weight:600">Kirim ke WhatsApp</button>' +
         '<button id="bdaySave" type="button" disabled style="min-height:48px;border:1px solid #1E5246;border-radius:12px;background:transparent;color:#1E5246;font-size:16px;font-weight:600">Unduh gambar</button>' +
-        '<button id="bdayCopy" type="button" disabled style="min-height:48px;border:1px solid #1E5246;border-radius:12px;background:transparent;color:#1E5246;font-size:16px;font-weight:600">Salin ucapan</button>' +
-        '<p style="margin:0;font-size:13px;color:#4B6B62">Tekan "Kirim ke WhatsApp", pilih WhatsApp, lalu pilih grup. Jika tombol tidak bisa, tekan "Unduh gambar" lalu kirim gambarnya dari WhatsApp.</p>' +
+        '<p id="bdayHint" style="margin:0;font-size:13px;color:#4B6B62">Tekan "Kirim ke WhatsApp", pilih WhatsApp, lalu pilih grup. Yang terkirim hanya gambar kartu. Jika tombol tidak bisa, tekan "Unduh gambar" lalu kirim gambarnya dari WhatsApp.</p>' +
         '</div>';
       var fl = document.createElement('link');
       fl.rel = 'stylesheet';
@@ -6162,11 +6161,6 @@
       var items = [];
       function fileName(c) { return 'Happy-Birthday-' + String(c.name || 'staff').replace(/[^A-Za-z0-9]+/g, '-') + '.png'; }
       function joinNames(arr) { return arr.length <= 1 ? (arr[0] || '') : arr.slice(0, -1).join(', ') + ' and ' + arr[arr.length - 1]; }
-      function captionAll() {
-        if (items.length === 1) return items[0].card.caption;
-        return 'Happy birthday, ' + joinNames(items.map(function (x) { return x.card.name; })) +
-          '! Wishing you good health, happiness and continued success. Thank you for all your hard work with the Transport team. - Nuanu Transport Department';
-      }
       function saveAll() {
         items.forEach(function (x, k) {
           setTimeout(function () {
@@ -6176,20 +6170,27 @@
           }, k * 700);
         });
       }
-      function copyCaption() {
-        var t = captionAll();
-        if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
-        var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); } catch (e) {}
-        ta.remove(); return Promise.resolve();
-      }
       var thumbs = document.createElement('div');
-      thumbs.setAttribute('style', 'display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px');
+      thumbs.setAttribute('style', 'display:none;flex-direction:column;gap:16px');
       cv.parentNode.insertBefore(thumbs, cv.nextSibling);
       function setButtons(on) {
-        ['bdayShare', 'bdaySave', 'bdayCopy'].forEach(function (id) { btn(id).disabled = !on; });
-        btn('bdayShare').textContent = items.length > 1 ? 'Kirim ' + items.length + ' kartu ke WhatsApp' : 'Kirim ke WhatsApp';
-        btn('bdaySave').textContent = items.length > 1 ? 'Unduh ' + items.length + ' gambar' : 'Unduh gambar';
+        ['bdayShare', 'bdaySave'].forEach(function (id) { btn(id).disabled = !on; });
+        // Beberapa kartu: "Kirim semua" (1x tekan, masuk ke grup sebagai foto terpisah) + tombol per kartu
+        btn('bdayShare').textContent = items.length > 1 ? 'Kirim semua (' + items.length + ' kartu) ke WhatsApp' : 'Kirim ke WhatsApp';
+        btn('bdaySave').textContent = items.length > 1 ? 'Unduh semua gambar (' + items.length + ')' : 'Unduh gambar';
+      }
+      // Kirim 1 kartu saja (gambar tanpa teks)
+      function shareOne(x, after) {
+        var f = new File([x.blob], fileName(x.card), { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [f] })) {
+          navigator.share({ files: [f] }).then(function () { if (after) after(); }).catch(function () {});
+        } else {
+          var a = document.createElement('a');
+          a.href = x.url; a.download = fileName(x.card);
+          document.body.appendChild(a); a.click(); a.remove();
+          msg.textContent = 'Gambar kartu ' + x.card.name + ' sudah diunduh. Buka WhatsApp, pilih grup, lalu kirim gambarnya.';
+          if (after) after();
+        }
       }
       function fontsReady() {
         var fonts = document.fonts ? Promise.all([
@@ -6216,6 +6217,7 @@
         wrap.hidden = false;
         document.documentElement.style.overflow = 'hidden';
         btn('bdayClose').hidden = !closable;
+        items = [];
         setButtons(false);
         thumbs.innerHTML = ''; thumbs.style.display = 'none'; cv.style.display = '';
         msg.textContent = loaders.length > 1 ? 'Membuat ' + loaders.length + ' kartu…' : 'Membuat kartu…'; msg.style.color = '#4B6B62';
@@ -6235,11 +6237,14 @@
           var noPhoto = items.filter(function (x) { return x.noPhoto; }).map(function (x) { return x.card.name; });
           if (items.length > 1) {
             cv.style.display = 'none';
-            thumbs.style.display = 'grid';
-            thumbs.innerHTML = items.map(function (x) {
-              return '<img src="' + x.url + '" alt="Kartu ' + String(x.card.name).replace(/"/g, '') + '" style="width:100%;height:auto;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.12)">';
+            thumbs.style.display = 'flex';
+            thumbs.innerHTML = items.map(function (x, k) {
+              return '<div style="display:flex;flex-direction:column;gap:8px">' +
+                '<img src="' + x.url + '" alt="Kartu ' + String(x.card.name).replace(/"/g, '') + '" style="width:100%;height:auto;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.12)">' +
+                '<button type="button" data-bday-send="' + k + '" style="min-height:48px;border:1px solid #1E5246;border-radius:12px;background:transparent;color:#1E5246;font-size:15px;font-weight:600">' +
+                'Kirim kartu ini saja</button></div>';
             }).join('');
-            msg.textContent = items.length + ' kartu: ' + items.map(function (x) { return x.card.name; }).join(', ') + '. Semua terkirim sekaligus dalam satu kali kirim.';
+            msg.textContent = items.length + ' kartu. Tekan "Kirim semua" di paling bawah untuk mengirim semuanya sekaligus (masuk ke grup sebagai foto terpisah), atau kirim satu per satu lewat tombol di bawah setiap kartu.';
           } else {
             msg.textContent = items[0].card.name;
           }
@@ -6253,21 +6258,27 @@
       btn('bdayClose').addEventListener('click', function () { runId++; wrap.hidden = true; document.documentElement.style.overflow = ''; });
 
       btn('bdayShare').addEventListener('click', function () {
+        if (items.length === 1) return shareOne(items[0]);
         if (!items.length) return;
+        // Semua gambar dalam 1 kali kirim, tanpa teks: di WhatsApp tiap kartu menjadi foto sendiri.
         var files = items.map(function (x) { return new File([x.blob], fileName(x.card), { type: 'image/png' }); });
-        copyCaption().catch(function () {});
         if (navigator.canShare && navigator.canShare({ files: files })) {
-          navigator.share({ files: files, text: captionAll() }).catch(function () {});
+          navigator.share({ files: files }).then(function () {
+            thumbs.querySelectorAll('[data-bday-send]').forEach(function (b) { b.textContent = '✓ Sudah dikirim (ketuk untuk kirim lagi)'; b.style.color = '#4B6B62'; });
+          }).catch(function () {});
         } else {
           saveAll();
-          msg.textContent = (items.length > 1 ? 'Gambar' : 'Gambar') + ' sudah diunduh dan ucapan disalin. Buka WhatsApp, pilih grup, lalu lampirkan gambarnya.';
-          window.open('https://wa.me/?text=' + encodeURIComponent(captionAll()), '_blank');
+          msg.textContent = 'Semua gambar sudah diunduh. Buka WhatsApp, pilih grup, lalu kirim gambarnya.';
         }
       });
-      btn('bdaySave').addEventListener('click', function () { if (items.length) saveAll(); });
-      btn('bdayCopy').addEventListener('click', function () {
-        copyCaption().then(function () { msg.textContent = 'Ucapan disalin.'; }).catch(function () { msg.textContent = captionAll(); });
+      thumbs.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-bday-send]');
+        if (!b) return;
+        var x = items[Number(b.getAttribute('data-bday-send'))];
+        if (!x) return;
+        shareOne(x, function () { b.textContent = '✓ Sudah dikirim (ketuk untuk kirim lagi)'; b.style.color = '#4B6B62'; });
       });
+      btn('bdaySave').addEventListener('click', function () { if (items.length) saveAll(); });
 
       // Dibuka dari link (?bday=...): tanpa login
       if (token) {

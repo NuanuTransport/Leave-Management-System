@@ -2258,7 +2258,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-21.2';
+    const APP_VERSION = '2026-12-21.3';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -5933,6 +5933,187 @@
       const saved = recalled();
       if (saved) selectEmployee(saved);
     });
+  </script>
+  <!-- Kartu ulang tahun: dibuka dari link Telegram (?bday=...) -->
+  <script>
+    (function () {
+      var token = new URLSearchParams(location.search).get('bday');
+      if (!token) return;
+      var C = { bg: '#F6F1E7', green: '#1E5246', gold: '#94550F', muted: '#4B6B62', line: '#D6CDBB', slot: '#D9D2C3' };
+      var wrap = document.createElement('div');
+      wrap.id = 'bdayView';
+      wrap.setAttribute('style', 'position:fixed;inset:0;z-index:99999;background:#EFEAE0;overflow:auto;font-family:Inter,system-ui,sans-serif;color:#1E5246;' +
+        'padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);box-sizing:border-box');
+      wrap.innerHTML =
+        '<div style="max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px">' +
+        '<h1 style="margin:4px 0 0;font-size:20px">Kartu ulang tahun</h1>' +
+        '<p id="bdayMsg" style="margin:0;font-size:15px;color:#4B6B62">Membuat kartu…</p>' +
+        '<canvas id="bdayCanvas" width="1080" height="1080" style="width:100%;height:auto;border-radius:12px;box-shadow:0 2px 12px rgba(0,0,0,.12);background:#F6F1E7"></canvas>' +
+        '<button id="bdayShare" type="button" disabled style="min-height:52px;border:0;border-radius:12px;background:#1E5246;color:#fff;font-size:17px;font-weight:600">Kirim ke WhatsApp</button>' +
+        '<button id="bdaySave" type="button" disabled style="min-height:48px;border:1px solid #1E5246;border-radius:12px;background:transparent;color:#1E5246;font-size:16px;font-weight:600">Unduh gambar</button>' +
+        '<button id="bdayCopy" type="button" disabled style="min-height:48px;border:1px solid #1E5246;border-radius:12px;background:transparent;color:#1E5246;font-size:16px;font-weight:600">Salin ucapan</button>' +
+        '<p style="margin:0;font-size:13px;color:#4B6B62">Tekan "Kirim ke WhatsApp", pilih WhatsApp, lalu pilih grup. Jika tombol tidak bisa, tekan "Unduh gambar" lalu kirim gambarnya dari WhatsApp.</p>' +
+        '</div>';
+      document.body.appendChild(wrap);
+      document.documentElement.style.overflow = 'hidden';
+      var fl = document.createElement('link');
+      fl.rel = 'stylesheet';
+      fl.href = 'https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;600&display=swap';
+      document.head.appendChild(fl);
+
+      var msg = document.getElementById('bdayMsg');
+      var cv = document.getElementById('bdayCanvas');
+      var ctx = cv.getContext('2d');
+      var card = null, fileBlob = null;
+
+      function loadImg(src) {
+        return new Promise(function (res) {
+          if (!src) return res(null);
+          var im = new Image();
+          im.onload = function () { res(im); };
+          im.onerror = function () { res(null); };
+          im.src = src;
+        });
+      }
+      function spaced(text, x, y, spacing, align) {
+        var w = 0, i;
+        for (i = 0; i < text.length; i++) w += ctx.measureText(text[i]).width + (i < text.length - 1 ? spacing : 0);
+        var cx = align === 'right' ? x - w : x;
+        ctx.textAlign = 'left';
+        for (i = 0; i < text.length; i++) { ctx.fillText(text[i], cx, y); cx += ctx.measureText(text[i]).width + spacing; }
+      }
+      function wrapLines(text, maxW) {
+        var words = String(text).split(/\s+/), lines = [], cur = '';
+        words.forEach(function (w) {
+          var t = cur ? cur + ' ' + w : w;
+          if (ctx.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; }
+        });
+        if (cur) lines.push(cur);
+        return lines;
+      }
+      function initials(n) {
+        return String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (s) { return s[0]; }).join('').toUpperCase();
+      }
+
+      function draw(d, logo, photo) {
+        var W = 1080, P = 72;
+        ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, W);
+        ctx.textBaseline = 'alphabetic';
+        // Header
+        if (logo) ctx.drawImage(logo, P, P, 36 * logo.width / logo.height, 36);
+        ctx.fillStyle = C.green; ctx.font = '600 18px Inter, sans-serif';
+        spaced('TRANSPORT TEAM', W - P, P + 25, 3.6, 'right');
+        // Foto bulat
+        var cx = P + 220, cy = 180 + 220;
+        ctx.beginPath(); ctx.arc(cx, cy, 220, 0, Math.PI * 2); ctx.fillStyle = C.green; ctx.fill();
+        ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, 208, 0, Math.PI * 2); ctx.clip();
+        ctx.fillStyle = C.slot; ctx.fillRect(cx - 208, cy - 208, 416, 416);
+        if (photo) {
+          var s = Math.max(416 / photo.width, 416 / photo.height);
+          var pw = photo.width * s, ph = photo.height * s;
+          ctx.drawImage(photo, cx - pw / 2, cy - 208 - Math.max(0, (ph - 416) * 0.15) , pw, ph);
+        } else {
+          ctx.fillStyle = C.green; ctx.font = '400 150px "DM Serif Display", Georgia, serif'; ctx.textAlign = 'center';
+          ctx.fillText(initials(d.name), cx, cy + 52); ctx.textAlign = 'left';
+        }
+        ctx.restore();
+        // Teks kanan
+        var tx = P + 440 + 56, tw = W - P - tx;
+        var size = 68, lines;
+        do { ctx.font = '400 ' + size + 'px "DM Serif Display", Georgia, serif'; lines = wrapLines(d.name, tw); size -= 4; } while (lines.length > 3 && size > 40);
+        size += 4;
+        var lh = Math.round(size * 1.08);
+        ctx.font = '400 22px Inter, sans-serif';
+        var posLines = d.position ? wrapLines(d.position, tw).slice(0, 2) : [];
+        var blockH = 64 + 20 + 26 + 20 + lines.length * lh + (posLines.length ? 20 + posLines.length * 32 : 0);
+        var y = cy - blockH / 2;
+        // Kue
+        ctx.save(); ctx.translate(tx, y); ctx.strokeStyle = C.gold; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(12, 54); ctx.lineTo(52, 54);
+        ctx.moveTo(16, 54); ctx.lineTo(16, 34); ctx.lineTo(48, 34); ctx.lineTo(48, 54);
+        ctx.moveTo(16, 42); ctx.bezierCurveTo(21, 46, 27, 46, 32, 42); ctx.bezierCurveTo(37, 38, 43, 38, 48, 42);
+        ctx.moveTo(32, 34); ctx.lineTo(32, 26);
+        ctx.moveTo(32, 18); ctx.bezierCurveTo(29.5, 20.5, 29.5, 23, 32, 26); ctx.bezierCurveTo(34.5, 23, 34.5, 20.5, 32, 18);
+        ctx.stroke(); ctx.restore();
+        y += 64 + 20 + 22;
+        ctx.fillStyle = C.gold; ctx.font = '600 22px Inter, sans-serif';
+        spaced('HAPPY BIRTHDAY', tx, y, 4.8, 'left');
+        y += 4 + 20;
+        ctx.fillStyle = C.green; ctx.font = '400 ' + size + 'px "DM Serif Display", Georgia, serif';
+        lines.forEach(function (l) { y += lh; ctx.fillText(l, tx, y - Math.round(lh * 0.2)); });
+        if (posLines.length) {
+          y += 12; ctx.fillStyle = C.muted; ctx.font = '400 24px Inter, sans-serif';
+          posLines.forEach(function (l) { y += 32; ctx.fillText(l, tx, y); });
+        }
+        // Ucapan
+        ctx.fillStyle = C.green; ctx.font = 'italic 400 34px "DM Serif Display", Georgia, serif';
+        var q = wrapLines('\u201CWishing you good health, happiness and continued success. Thank you for all your hard work with the Transport team.\u201D', W - 2 * P);
+        var qy = 692 + 34;
+        q.forEach(function (l) { ctx.fillText(l, P, qy); qy += 48; });
+        // Footer
+        ctx.fillStyle = C.line; ctx.fillRect(P, W - P - 46, W - 2 * P, 1);
+        ctx.fillStyle = C.muted; ctx.font = '400 20px Inter, sans-serif';
+        ctx.textAlign = 'left'; ctx.fillText(d.dateText, P, W - P - 4);
+        ctx.textAlign = 'right'; ctx.fillText('Nuanu Transport Department', W - P, W - P - 4);
+        ctx.textAlign = 'left';
+      }
+
+      function fileName() { return 'Happy-Birthday-' + String(card.name || 'staff').replace(/[^A-Za-z0-9]+/g, '-') + '.png'; }
+      function saveBlob() {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(fileBlob); a.download = fileName();
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      }
+      function copyCaption() {
+        var t = card.caption;
+        if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+        var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        ta.remove(); return Promise.resolve();
+      }
+
+      fetch(String(API_URL).trim(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'bdayCard', args: [token] }) })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (!res || !res.ok) throw new Error((res && res.error) || 'Gagal memuat kartu.');
+          card = res.result;
+          var fonts = document.fonts ? Promise.all([
+            document.fonts.load('400 68px "DM Serif Display"'), document.fonts.load('italic 400 34px "DM Serif Display"'),
+            document.fonts.load('600 22px Inter'), document.fonts.load('400 22px Inter')
+          ]).catch(function () {}) : Promise.resolve();
+          var fontTimeout = new Promise(function (r) { setTimeout(r, 4000); });
+          return Promise.all([loadImg(card.logo), loadImg(card.photo), Promise.race([fonts, fontTimeout])]);
+        })
+        .then(function (imgs) {
+          draw(card, imgs[0], imgs[1]);
+          msg.textContent = card.name + (imgs[1] ? '' : ' (foto belum ada, memakai inisial)');
+          cv.toBlob(function (b) {
+            fileBlob = b;
+            ['bdayShare', 'bdaySave', 'bdayCopy'].forEach(function (id) { document.getElementById(id).disabled = false; });
+          }, 'image/png');
+        })
+        .catch(function (err) { msg.textContent = err.message; msg.style.color = '#9B2C2C'; });
+
+      document.getElementById('bdayShare').addEventListener('click', function () {
+        if (!fileBlob) return;
+        var f = new File([fileBlob], fileName(), { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [f] })) {
+          copyCaption().catch(function () {});
+          navigator.share({ files: [f], text: card.caption }).catch(function () {});
+        } else {
+          saveBlob();
+          copyCaption().catch(function () {});
+          msg.textContent = 'Gambar sudah diunduh dan ucapan disalin. Buka WhatsApp, pilih grup, lalu lampirkan gambarnya.';
+          window.open('https://wa.me/?text=' + encodeURIComponent(card.caption), '_blank');
+        }
+      });
+      document.getElementById('bdaySave').addEventListener('click', function () { if (fileBlob) saveBlob(); });
+      document.getElementById('bdayCopy').addEventListener('click', function () {
+        copyCaption().then(function () { msg.textContent = 'Ucapan disalin.'; }).catch(function () { msg.textContent = card.caption; });
+      });
+    })();
   </script>
 </body>
 </html>

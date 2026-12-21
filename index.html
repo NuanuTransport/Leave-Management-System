@@ -2280,7 +2280,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-21.5';
+    const APP_VERSION = '2026-12-21.6';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -5424,6 +5424,7 @@
     });
 
     // ---------- Kartu ulang tahun (admin) ----------
+    let bdayGroups = {};
     function loadBday() {
       clearMsg($('bdayPMsg'));
       if (!admin) { $('bdayBody').innerHTML = '<div class="card"><p class="item-note">Masuk sebagai Admin untuk membuka menu ini.</p></div>'; return Promise.resolve(); }
@@ -5431,7 +5432,18 @@
       return adminApi('adminBdayList').then(function (r) {
         const list = r.list || [];
         const when = function (x) { return x.days === 0 ? 'Hari ini' : x.days === 1 ? 'Besok' : x.days < 0 ? (x.days === -1 ? 'Kemarin' : (-x.days) + ' hari lalu') : x.days + ' hari lagi'; };
-        let html = list.length ? '<div class="card act-list">' + list.map(function (x) {
+        // Tanggal dengan lebih dari 1 orang: tombol kirim sekaligus
+        const byDate = {};
+        list.forEach(function (x) { (byDate[x.date] = byDate[x.date] || []).push(x); });
+        bdayGroups = byDate;
+        const groups = Object.keys(byDate).filter(function (k) { return byDate[k].length > 1; });
+        let html = groups.map(function (k) {
+          const g = byDate[k];
+          return '<div class="card" style="display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:10px;background:#FBF3E4;border:1px solid #E9D3A8">' +
+            '<span style="flex:1;min-width:0;font-size:14px"><b>' + g.length + ' orang ulang tahun ' + esc(g[0].dateText) + ' (' + esc(when(g[0])) + ')</b><br><small>' + esc(g.map(function (x) { return x.name; }).join(', ')) + '</small></span>' +
+            '<button type="button" class="btn btn-primary" style="width:auto;margin:0;flex-shrink:0;min-height:44px;padding:0 14px" data-bday-group="' + esc(k) + '">Kirim sekaligus</button></div>';
+        }).join('');
+        html += list.length ? '<div class="card act-list">' + list.map(function (x) {
           return '<div class="up-row" style="display:flex;align-items:center;gap:10px"><span class="av" style="flex-shrink:0;width:40px;height:40px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff;background:var(--fern)">' + avInner(x) + '</span>' +
             '<span style="flex:1;min-width:0"><b>' + esc(x.name) + '</b><small class="up-team">' + esc(x.dateText) + ' · ' + esc(when(x)) + (x.position ? ' · ' + esc(x.position) : '') + (x.hasPhoto ? '' : ' · belum ada foto') + '</small></span>' +
             '<button type="button" class="btn ' + (x.days === 0 ? 'btn-primary' : 'btn-ghost') + '" style="width:auto;margin:0;flex-shrink:0;min-height:44px;padding:0 14px" data-bday-id="' + esc(x.id) + '" data-bday-date="' + esc(x.date) + '">Buat kartu</button></div>';
@@ -5443,6 +5455,12 @@
       });
     }
     $('bdayBody').addEventListener('click', function (ev) {
+      const g = ev.target.closest('[data-bday-group]');
+      if (g && window.bdayOpenCards) {
+        const people = bdayGroups[g.dataset.bdayGroup] || [];
+        window.bdayOpenCards(people.map(function (x) { return adminApi('adminBdayCard', x.id, x.date); }), true);
+        return;
+      }
       const b = ev.target.closest('[data-bday-id]');
       if (!b || !window.bdayOpenCard) return;
       window.bdayOpenCard(adminApi('adminBdayCard', b.dataset.bdayId, b.dataset.bdayDate), true);
@@ -6140,73 +6158,115 @@
         ctx.textAlign = 'left';
       }
 
-      function fileName() { return 'Happy-Birthday-' + String(card.name || 'staff').replace(/[^A-Za-z0-9]+/g, '-') + '.png'; }
-      function saveBlob() {
-        var a = document.createElement('a');
-        a.href = URL.createObjectURL(fileBlob); a.download = fileName();
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+      // items = kartu yang sudah jadi: { card, blob, url }
+      var items = [];
+      function fileName(c) { return 'Happy-Birthday-' + String(c.name || 'staff').replace(/[^A-Za-z0-9]+/g, '-') + '.png'; }
+      function joinNames(arr) { return arr.length <= 1 ? (arr[0] || '') : arr.slice(0, -1).join(', ') + ' and ' + arr[arr.length - 1]; }
+      function captionAll() {
+        if (items.length === 1) return items[0].card.caption;
+        return 'Happy birthday, ' + joinNames(items.map(function (x) { return x.card.name; })) +
+          '! Wishing you good health, happiness and continued success. Thank you for all your hard work with the Transport team. - Nuanu Transport Department';
+      }
+      function saveAll() {
+        items.forEach(function (x, k) {
+          setTimeout(function () {
+            var a = document.createElement('a');
+            a.href = x.url; a.download = fileName(x.card);
+            document.body.appendChild(a); a.click(); a.remove();
+          }, k * 700);
+        });
       }
       function copyCaption() {
-        var t = card.caption;
+        var t = captionAll();
         if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
         var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
         try { document.execCommand('copy'); } catch (e) {}
         ta.remove(); return Promise.resolve();
       }
+      var thumbs = document.createElement('div');
+      thumbs.setAttribute('style', 'display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px');
+      cv.parentNode.insertBefore(thumbs, cv.nextSibling);
+      function setButtons(on) {
+        ['bdayShare', 'bdaySave', 'bdayCopy'].forEach(function (id) { btn(id).disabled = !on; });
+        btn('bdayShare').textContent = items.length > 1 ? 'Kirim ' + items.length + ' kartu ke WhatsApp' : 'Kirim ke WhatsApp';
+        btn('bdaySave').textContent = items.length > 1 ? 'Unduh ' + items.length + ' gambar' : 'Unduh gambar';
+      }
+      function fontsReady() {
+        var fonts = document.fonts ? Promise.all([
+          document.fonts.load('400 68px "DM Serif Display"'), document.fonts.load('italic 400 34px "DM Serif Display"'),
+          document.fonts.load('600 22px Inter'), document.fonts.load('400 22px Inter')
+        ]).catch(function () {}) : Promise.resolve();
+        return Promise.race([fonts, new Promise(function (r) { setTimeout(r, 4000); })]);
+      }
+      function renderOne(data) {
+        return Promise.all([loadImg(data.logo), loadImg(data.photo)]).then(function (imgs) {
+          draw(data, imgs[0], imgs[1]);
+          return new Promise(function (res) {
+            cv.toBlob(function (b) { res({ card: data, blob: b, url: URL.createObjectURL(b), noPhoto: !imgs[1] }); }, 'image/png');
+          });
+        });
+      }
 
-      // Buka kartu. loader = Promise berisi data kartu (nama, posisi, foto, tanggal, logo, ucapan).
-      function openCard(loader, closable) {
+      // Buka satu atau beberapa kartu sekaligus. loaders = Promise data kartu (nama, posisi, foto, tanggal, logo, ucapan).
+      function openCards(loaders, closable) {
         var my = ++runId;
-        card = null; fileBlob = null;
+        items.forEach(function (x) { URL.revokeObjectURL(x.url); });
+        items = [];
         if (!wrap.isConnected) document.body.appendChild(wrap);
         wrap.hidden = false;
         document.documentElement.style.overflow = 'hidden';
         btn('bdayClose').hidden = !closable;
-        ['bdayShare', 'bdaySave', 'bdayCopy'].forEach(function (id) { btn(id).disabled = true; });
-        msg.textContent = 'Membuat kartu…'; msg.style.color = '#4B6B62';
+        setButtons(false);
+        thumbs.innerHTML = ''; thumbs.style.display = 'none'; cv.style.display = '';
+        msg.textContent = loaders.length > 1 ? 'Membuat ' + loaders.length + ' kartu…' : 'Membuat kartu…'; msg.style.color = '#4B6B62';
         ctx.fillStyle = C.bg; ctx.fillRect(0, 0, 1080, 1080);
-        Promise.resolve(loader).then(function (data) {
-          if (my !== runId) throw null;
-          card = data;
-          var fonts = document.fonts ? Promise.all([
-            document.fonts.load('400 68px "DM Serif Display"'), document.fonts.load('italic 400 34px "DM Serif Display"'),
-            document.fonts.load('600 22px Inter'), document.fonts.load('400 22px Inter')
-          ]).catch(function () {}) : Promise.resolve();
-          var fontTimeout = new Promise(function (r) { setTimeout(r, 4000); });
-          return Promise.all([loadImg(card.logo), loadImg(card.photo), Promise.race([fonts, fontTimeout])]);
-        })
-        .then(function (imgs) {
-          if (my !== runId) throw null;
-          draw(card, imgs[0], imgs[1]);
-          msg.textContent = card.name + (imgs[1] ? '' : ' (foto belum ada, memakai inisial)');
-          cv.toBlob(function (b) {
-            if (my !== runId) return;
-            fileBlob = b;
-            ['bdayShare', 'bdaySave', 'bdayCopy'].forEach(function (id) { btn(id).disabled = false; });
-          }, 'image/png');
-        })
-        .catch(function (err) { if (!err || my !== runId) return; msg.textContent = err.message; msg.style.color = '#9B2C2C'; });
+        Promise.all([Promise.all(loaders), fontsReady()]).then(function (r) {
+          var list = r[0];
+          var out = [];
+          return list.reduce(function (p, data) {
+            return p.then(function () {
+              if (my !== runId) throw null;
+              return renderOne(data).then(function (x) { out.push(x); });
+            });
+          }, Promise.resolve()).then(function () { return out; });
+        }).then(function (out) {
+          if (my !== runId) { out.forEach(function (x) { URL.revokeObjectURL(x.url); }); return; }
+          items = out;
+          var noPhoto = items.filter(function (x) { return x.noPhoto; }).map(function (x) { return x.card.name; });
+          if (items.length > 1) {
+            cv.style.display = 'none';
+            thumbs.style.display = 'grid';
+            thumbs.innerHTML = items.map(function (x) {
+              return '<img src="' + x.url + '" alt="Kartu ' + String(x.card.name).replace(/"/g, '') + '" style="width:100%;height:auto;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.12)">';
+            }).join('');
+            msg.textContent = items.length + ' kartu: ' + items.map(function (x) { return x.card.name; }).join(', ') + '. Semua terkirim sekaligus dalam satu kali kirim.';
+          } else {
+            msg.textContent = items[0].card.name;
+          }
+          if (noPhoto.length) msg.textContent += ' (foto belum ada untuk ' + noPhoto.join(', ') + ', memakai inisial)';
+          setButtons(true);
+        }).catch(function (err) { if (!err || my !== runId) return; msg.textContent = err.message; msg.style.color = '#9B2C2C'; });
       }
+      function openCard(loader, closable) { openCards([loader], closable); }
       window.bdayOpenCard = openCard;
+      window.bdayOpenCards = openCards;
       btn('bdayClose').addEventListener('click', function () { runId++; wrap.hidden = true; document.documentElement.style.overflow = ''; });
 
       btn('bdayShare').addEventListener('click', function () {
-        if (!fileBlob) return;
-        var f = new File([fileBlob], fileName(), { type: 'image/png' });
-        if (navigator.canShare && navigator.canShare({ files: [f] })) {
-          copyCaption().catch(function () {});
-          navigator.share({ files: [f], text: card.caption }).catch(function () {});
+        if (!items.length) return;
+        var files = items.map(function (x) { return new File([x.blob], fileName(x.card), { type: 'image/png' }); });
+        copyCaption().catch(function () {});
+        if (navigator.canShare && navigator.canShare({ files: files })) {
+          navigator.share({ files: files, text: captionAll() }).catch(function () {});
         } else {
-          saveBlob();
-          copyCaption().catch(function () {});
-          msg.textContent = 'Gambar sudah diunduh dan ucapan disalin. Buka WhatsApp, pilih grup, lalu lampirkan gambarnya.';
-          window.open('https://wa.me/?text=' + encodeURIComponent(card.caption), '_blank');
+          saveAll();
+          msg.textContent = (items.length > 1 ? 'Gambar' : 'Gambar') + ' sudah diunduh dan ucapan disalin. Buka WhatsApp, pilih grup, lalu lampirkan gambarnya.';
+          window.open('https://wa.me/?text=' + encodeURIComponent(captionAll()), '_blank');
         }
       });
-      btn('bdaySave').addEventListener('click', function () { if (fileBlob) saveBlob(); });
+      btn('bdaySave').addEventListener('click', function () { if (items.length) saveAll(); });
       btn('bdayCopy').addEventListener('click', function () {
-        copyCaption().then(function () { msg.textContent = 'Ucapan disalin.'; }).catch(function () { msg.textContent = card.caption; });
+        copyCaption().then(function () { msg.textContent = 'Ucapan disalin.'; }).catch(function () { msg.textContent = captionAll(); });
       });
 
       // Dibuka dari link (?bday=...): tanpa login

@@ -120,6 +120,12 @@
     .today-team { padding-top: 12px; }
     .today-people { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .person { display: inline-flex; align-items: center; gap: 6px; background: #F3F6F2; border-radius: 999px; padding: 4px 10px 4px 4px; font-size: 13px; font-weight: 600; }
+    .av, .prof-av { overflow: hidden; }
+    .av img, .prof-av img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; background: #fff; }
+    .suggestion.has-av { display: flex; align-items: center; gap: 10px; }
+    .suggestion .sg-av { width: 34px; height: 34px; flex: none; border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; background: var(--fern); }
+    .suggestion .sg-av img { width: 100%; height: 100%; object-fit: cover; object-position: center top; display: block; background: #fff; }
+    .suggestion .sg-t { display: block; min-width: 0; font-size: inherit; color: inherit; }
     .person .av { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff; background: var(--fern); }
     .person.off .av { background: var(--canopy); }
     .person.leave .av { background: var(--amber); }
@@ -2520,8 +2526,9 @@
           box.innerHTML = '<div class="suggestion"><span>' + esc(note) + '</span></div>';
         } else {
           box.innerHTML = list.map(function (e) {
-            return '<button type="button" class="suggestion" role="option" data-id="' + esc(e.id) + '">' +
-              '<strong>' + esc(e.name) + '</strong><span>' + esc(e.id) + ' · ' + esc(e.position || '-') + '</span></button>';
+            return '<button type="button" class="suggestion has-av" role="option" data-id="' + esc(e.id) + '">' +
+              '<span class="sg-av">' + avInner(e) + '</span><span class="sg-t">' +
+              '<strong>' + esc(e.name) + '</strong><span>' + esc(e.id) + ' · ' + esc(e.position || '-') + '</span></span></button>';
           }).join('');
         }
         box.hidden = false;
@@ -2743,10 +2750,12 @@
     function loadEmployees() {
       employeesError = '';
       const cached = lsGet('employees');
-      if (cached && cached.length && !employees.length) employees = cached;
+      if (cached && cached.length && !employees.length) { employees = cached; indexPhotos(employees); }
       return api('getActiveEmployees').then(function (list) {
         employees = list || [];
+        indexPhotos(employees);
         lsSet('employees', employees);
+        try { if (current && $('navAv')) $('navAv').innerHTML = avInner(current); } catch (e) {}
         try { roleHint(); } catch (e) {}
       }).catch(function (err) {
         if (employees.length) return; // pakai daftar tersimpan
@@ -3871,8 +3880,32 @@
       return String(name || '?').split(/\s+/).filter(function (w) { return /[A-Za-z]/.test(w); })
         .slice(0, 2).map(function (w) { return w[0].toUpperCase(); }).join('') || '?';
     }
+    // ---------- Foto karyawan (kolom "Photo" di tab EMPLOYEE) ----------
+    var photoById = {}, photoByName = {};
+    function normName(n) { return String(n || '').toLowerCase().replace(/[^a-z]/g, ''); }
+    function indexPhotos(list) {
+      photoById = {}; photoByName = {};
+      (list || []).forEach(function (e) {
+        if (!e || !e.photo) return;
+        if (e.id) photoById[String(e.id).trim()] = e.photo;
+        if (e.name) photoByName[normName(e.name)] = e.photo;
+      });
+    }
+    function photoOf(p) {
+      if (!p) return '';
+      if (p.photo) return p.photo;
+      const id = String(p.id || p.empId || p.employeeId || '').trim();
+      return (id && photoById[id]) || photoByName[normName(p.name)] || '';
+    }
+    // Isi lingkaran avatar: foto bila ada, kalau tidak ada / gagal dimuat pakai inisial.
+    function avInner(p) {
+      const ini = esc(initials(p && p.name));
+      const url = photoOf(p);
+      if (!url) return ini;
+      return '<img src="' + esc(url) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-ini="' + ini + '" onerror="this.parentNode && (this.parentNode.textContent = this.getAttribute(\'data-ini\'))">';
+    }
     function personChip(p, kind) {
-      return '<span class="person ' + kind + (p.flag ? ' late' : '') + '"><span class="av">' + esc(initials(p.name)) + '</span>' +
+      return '<span class="person ' + kind + (p.flag ? ' late' : '') + '"><span class="av">' + avInner(p) + '</span>' +
         esc(p.self ? 'Kamu' : p.name.split(' ').slice(0, 3).join(' ')) + ' <small>' + esc(p.code) + '</small>' +
         (p.att ? ' <small class="att-t">' + esc(p.att) + (p.flag ? ' · ' + esc(p.flag) : '') + '</small>' : '') + '</span>';
     }
@@ -4076,7 +4109,7 @@
       if (!list.length) return '<span class="muted-sm">Tidak ada</span>';
       return '<div class="duty-list">' + list.map(function (p) {
         const flag = p.flag ? '<span class="pill ' + (/tidak/i.test(p.flag) && !/telat|awal/i.test(p.flag) ? 'warn' : 'bad') + '">' + esc(p.flag) + '</span>' : '';
-        return '<div class="duty-row' + (p.flag ? ' late' : '') + '"><span class="av">' + esc(initials(p.name)) + '</span>' +
+        return '<div class="duty-row' + (p.flag ? ' late' : '') + '"><span class="av">' + avInner(p) + '</span>' +
           '<span class="nm">' + esc(p.name) + '<small>' + esc(p.code || '') + '</small></span>' +
           '<span class="tm' + (p.att ? '' : ' none') + '">' + esc(p.att || 'belum ada') + (p.workMin ? '<small>' + fmtDur(p.workMin) + '</small>' : '') + '</span>' + flag + '</div>';
       }).join('') + '</div>';
@@ -4499,7 +4532,7 @@
     let annPeople = [];
     function renderAnnPeople() {
       $('annPeople').innerHTML = annPeople.map(function (e) {
-        return '<span class="person"><span class="av">' + esc(initials(e.name)) + '</span>' + esc(e.name) +
+        return '<span class="person"><span class="av">' + avInner(e) + '</span>' + esc(e.name) +
           ' <button type="button" class="x" data-rm="' + esc(e.id) + '" aria-label="Hapus">×</button></span>';
       }).join('');
     }
@@ -4622,7 +4655,7 @@
         if (!current || current.id !== forId) return;
         const docs = p.docs || [];
         $('profBody').innerHTML =
-          '<div class="card prof-head"><span class="prof-av">' + esc(initials(p.name)) + '</span><div><h2>' + esc(p.name) + '</h2>' +
+          '<div class="card prof-head"><span class="prof-av">' + avInner(p) + '</span><div><h2>' + esc(p.name) + '</h2>' +
           '<div class="muted-sm">' + esc([p.id, p.position, p.team ? 'Tim ' + p.team.toLowerCase() : ''].filter(Boolean).join(' · ')) + '</div>' +
           (p.tenure ? '<div class="prof-tenure">Masa kerja ' + esc(p.tenure) + '</div>' : '') + '</div></div>' +
           (docs.length ? '<h3 class="section-title">Kontrak</h3><div class="card doc-cards">' + docs.map(function (d) {
@@ -4673,7 +4706,7 @@
         return '<h3 class="section-title">Tim ' + esc(t.toLowerCase()) + ' <small>' + groups[t].length + ' orang</small></h3><div class="card dir-list">' +
           groups[t].map(function (p) {
             const wa = waLink(p.phone);
-            return '<div class="dir-row' + (p.leader ? ' lead' : '') + '"><span class="av">' + esc(initials(p.name)) + '</span>' +
+            return '<div class="dir-row' + (p.leader ? ' lead' : '') + '"><span class="av">' + avInner(p) + '</span>' +
               '<span class="dir-text"><b>' + esc(p.name) + '</b><span>' + esc(p.position || '-') + (p.leader ? ' · <i>Pimpinan</i>' : '') + '</span>' +
               '<small>' + [p.birthday ? '🎂 ' + esc(p.birthday) : '', p.since ? 'Sejak ' + esc(p.since) : ''].filter(Boolean).join(' · ') + '</small></span>' +
               (p.phone ? '<span class="dir-act"><a href="tel:' + esc(String(p.phone).replace(/[^0-9+]/g, '')) + '" aria-label="Telepon">📞</a>' +
@@ -4716,7 +4749,7 @@
       }
       $('docsBody').innerHTML = '<div class="card dir-list">' + list.map(function (x) {
         const open = docsOpenId === x.id;
-        return '<div class="doc-staff' + (open ? ' open' : '') + '"><div class="doc-staff-head" data-doc-open="' + esc(x.id) + '"><span class="av">' + esc(initials(x.name)) + '</span>' +
+        return '<div class="doc-staff' + (open ? ' open' : '') + '"><div class="doc-staff-head" data-doc-open="' + esc(x.id) + '"><span class="av">' + avInner(x) + '</span>' +
           '<span class="dir-text"><b>' + esc(x.name) + '</b><span>' + esc(x.position || '') + '</span><span class="doc-chips">' + x.docs.map(docChip).join('') + '</span></span>' +
           '<span class="action-arrow">' + (open ? '▾' : '›') + '</span></div>' +
           (open ? '<div class="doc-form">' + docsData.fields.map(function (f) {
@@ -4934,7 +4967,7 @@
       const list = (dirData.people || []).filter(function (p) { return (p.name + ' ' + p.position + ' ' + p.team + ' ' + p.id).toLowerCase().indexOf(q) !== -1; }).slice(0, 6);
       box.innerHTML = '<div class="card dir-list">' + (list.length ? list.map(function (p) {
         const wa = waLink(p.phone);
-        return '<div class="dir-row"><span class="av">' + esc(initials(p.name)) + '</span><span class="dir-text"><b>' + esc(p.name) + '</b><span>' + esc(p.position || '-') + ' · tim ' + esc(String(p.team).toLowerCase()) + '</span>' +
+        return '<div class="dir-row"><span class="av">' + avInner(p) + '</span><span class="dir-text"><b>' + esc(p.name) + '</b><span>' + esc(p.position || '-') + ' · tim ' + esc(String(p.team).toLowerCase()) + '</span>' +
           '<small>' + [p.since ? 'Sejak ' + esc(p.since) : '', p.birthday ? '🎂 ' + esc(p.birthday) : ''].filter(Boolean).join(' · ') + '</small></span>' +
           '<span class="dir-act"><button type="button" data-dash="sched:' + esc(p.name) + '" aria-label="Lihat jadwal">📅</button>' +
           (p.phone ? '<a href="tel:' + esc(String(p.phone).replace(/[^0-9+]/g, '')) + '" aria-label="Telepon">📞</a>' : '') +
@@ -5202,7 +5235,7 @@
           }
           body += '</div>';
         }
-        return '<div class="doc-staff' + (open ? ' open' : '') + '"><div class="doc-staff-head" data-offb-open="' + esc(x.id) + '"><span class="av">' + esc(initials(x.name)) + '</span>' +
+        return '<div class="doc-staff' + (open ? ' open' : '') + '"><div class="doc-staff-head" data-offb-open="' + esc(x.id) + '"><span class="av">' + avInner(x) + '</span>' +
           '<span class="dir-text"><b>' + esc(x.name) + '</b><span>' + esc(x.position || '') + ' · hari terakhir ' + esc(x.lastText) + '</span><span class="doc-chips"><span class="doc-chip ' + st[0] + '">' + esc(st[1]) + '</span>' +
           (x.status === 'APPROVED' ? '<span class="doc-chip">checklist ' + x.checkDone + '/' + x.checkTotal + '</span>' : '') + '</span></span><span class="action-arrow">' + (open ? '▾' : '›') + '</span></div>' + body + '</div>';
       }).join('') + '</div>';
@@ -5258,7 +5291,7 @@
       }).join('') + '</div>' : '<div class="card"><p class="item-note">' + (trMode === 'alert' && !q ? 'Tidak ada sertifikat yang habis dalam 30 hari. 👍' : 'Belum ada data pelatihan.') + '</p></div>';
     }
     function renderTrPeople() {
-      $('trPeople').innerHTML = trPeople.map(function (e) { return '<span class="person"><span class="av">' + esc(initials(e.name)) + '</span>' + esc(e.name) + ' <button type="button" class="x" data-rm="' + esc(e.id) + '">×</button></span>'; }).join('');
+      $('trPeople').innerHTML = trPeople.map(function (e) { return '<span class="person"><span class="av">' + avInner(e) + '</span>' + esc(e.name) + ' <button type="button" class="x" data-rm="' + esc(e.id) + '">×</button></span>'; }).join('');
     }
     attachPicker($('trPeopleSearch'), $('trPeopleSuggestions'),
       function () { return employees.filter(function (e) { return !trPeople.some(function (p) { return p.id === e.id; }); }); },
@@ -5503,7 +5536,7 @@
       $('bellBtn').hidden = !current;
       $('loginScreen').hidden = !!current;
       $('navUser').hidden = !current;
-      if (current) { $('navAv').textContent = initials(current.name); $('navName').textContent = current.name; $('navRole').textContent = sessionRole === 'admin' ? 'Admin' : sessionRole === 'manager' ? 'Manager' : sessionRole === 'hr' ? 'HR' : (current.position || 'Staff'); }
+      if (current) { $('navAv').innerHTML = avInner(current); $('navName').textContent = current.name; $('navRole').textContent = sessionRole === 'admin' ? 'Admin' : sessionRole === 'manager' ? 'Manager' : sessionRole === 'hr' ? 'HR' : (current.position || 'Staff'); }
       $('tab-history').hidden = isMgmt();
       document.body.classList.toggle('logged-out', !current);
       if (!current) { inbox = null; $('homeAnn').hidden = true; setBell(0); }

@@ -2280,7 +2280,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-22.2';
+    const APP_VERSION = '2026-12-22.3';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -5801,6 +5801,9 @@
           '<button type="button" class="btn appr-wa-send" style="margin:0;min-height:46px;background:#1E5246;color:#fff;border:0">Bagikan ke grup WA</button>';
         const ta = wrap.querySelector('.appr-wa-text');
         const lb = wrap.querySelector('.appr-wa-leader');
+        // Catatan Leader Driver hanya untuk Shuttle Driver
+        const pos = (/Posisi:\s*(.*)/.exec(text) || [])[1] || '';
+        if (!/shuttle\s*driver/i.test(pos)) lb.remove();
         lb.addEventListener('click', function () {
           if (ta.value.indexOf(NOTE) !== -1) {
             ta.value = ta.value.replace('\n' + NOTE, '').replace(NOTE, '');

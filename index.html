@@ -2280,7 +2280,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-21.8';
+    const APP_VERSION = '2026-12-22.1';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -5784,6 +5784,26 @@
         const c = el.querySelector('.appr-check'); if (c) c.checked = false;
       }
     }
+    // Tombol "Bagikan ke grup WA" setelah cuti disetujui/ditolak (teks sudah tersusun dari server)
+    function apprAddShare(share) {
+      Object.keys(share).forEach(function (id) {
+        const text = share[id];
+        const i = apprItems.findIndex(function (x) { return x.id === id; });
+        const el = i === -1 ? null : $('appr-' + i);
+        if (!text || !el || el.querySelector('.appr-wa')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'appr-wa';
+        wrap.setAttribute('style', 'margin-top:10px;display:flex;flex-direction:column;gap:6px');
+        wrap.innerHTML = '<pre style="margin:0;white-space:pre-wrap;font:inherit;font-size:13px;background:#F3F7F5;border-radius:10px;padding:10px">' + esc(text) + '</pre>' +
+          '<button type="button" class="btn" style="margin:0;min-height:46px;background:#1E5246;color:#fff;border:0">Bagikan ke grup WA</button>';
+        wrap.querySelector('button').addEventListener('click', function () { shareToWa(text, this); });
+        el.appendChild(wrap);
+      });
+    }
+    function shareToWa(text, btn) {
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+      if (btn) { btn.textContent = '✓ Dibuka di WhatsApp (ketuk untuk bagikan lagi)'; btn.style.background = '#4B6B62'; }
+    }
     function apprDecide(ids, decision, reason, btn) {
       clearMsg($('apprMsg'));
       if (btn) busy(btn, true, 'Memproses…');
@@ -5791,6 +5811,7 @@
       return apprApi('approverDecide', ids, decision, reason || '').then(function (res) {
         res.done.forEach(function (id) { apprMarkDone(id, true, decision === 'APPROVED' ? 'Disetujui' : 'Ditolak'); });
         res.failed.forEach(function (f) { apprMarkDone(f.id, false, 'Gagal: ' + f.error); });
+        apprAddShare(res.share || {});
         const msg = (res.done.length ? res.done.length + ' pengajuan ' + (decision === 'APPROVED' ? 'disetujui' : 'ditolak') + '.' : '') +
           (res.failed.length ? ' ' + res.failed.length + ' gagal, lihat keterangan di masing-masing pengajuan.' : '');
         showMsg($('apprMsg'), res.failed.length ? 'error' : 'success', msg.trim());

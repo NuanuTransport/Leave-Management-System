@@ -2280,7 +2280,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-22.3';
+    const APP_VERSION = '2026-12-22.4';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -3002,6 +3002,44 @@
       dlg.addEventListener('click', function (ev) { if (ev.target === dlg) closeSheet(dlg); });
     });
 
+    // ---------- Konfirmasi pengajuan ke grup WhatsApp (dikirim staff sendiri) ----------
+    function waSubmitText(title, typeLabel, start, end, reason, id) {
+      const n = dayCount(start, end);
+      const lines = ['📝 ' + title, 'Nama: ' + current.name];
+      if (current.position) lines.push('Posisi: ' + current.position);
+      lines.push('Jenis: ' + String(typeLabel).replace(/\s+-\s+/, ' - '),
+        'Tanggal: ' + fmtDate(start) + (end && end !== start ? ' - ' + fmtDate(end) : '') + ' (' + n + ' hari)');
+      if (reason) lines.push('Alasan: ' + reason);
+      lines.push('ID: ' + id, 'Status: Menunggu persetujuan');
+      return lines.join('\n');
+    }
+    function waConfirmOpen(text) {
+      let box = $('waConfirm');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'waConfirm';
+        box.setAttribute('role', 'dialog');
+        box.setAttribute('aria-modal', 'true');
+        box.setAttribute('aria-labelledby', 'waConfirmTitle');
+        box.setAttribute('style', 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:calc(env(safe-area-inset-bottom) + 16px)');
+        box.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:480px;padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.2)">' +
+          '<h3 id="waConfirmTitle" style="margin:0;font-size:17px">Kirim konfirmasi ke grup WhatsApp</h3>' +
+          '<p style="margin:0;font-size:13px;color:#4B6B62">Pengajuan sudah masuk. Kirim pesan ini ke grup cuti supaya atasan tahu. Isi pesan bisa diedit.</p>' +
+          '<textarea id="waConfirmText" rows="8" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;background:#F3F7F5;border:1px solid #D5E3DD;border-radius:10px;padding:10px;resize:vertical"></textarea>' +
+          '<button type="button" id="waConfirmSend" style="min-height:50px;border:0;border-radius:12px;background:#1E5246;color:#fff;font-size:16px;font-weight:600">Send to WhatsApp grup</button>' +
+          '<button type="button" id="waConfirmClose" style="min-height:44px;border:1px solid #1E5246;border-radius:12px;background:transparent;color:#1E5246;font-size:15px;font-weight:600">Nanti saja</button></div>';
+        document.body.appendChild(box);
+        $('waConfirmSend').addEventListener('click', function () {
+          window.open('https://wa.me/?text=' + encodeURIComponent($('waConfirmText').value.trim()), '_blank');
+          box.hidden = true; box.style.display = 'none';
+        });
+        $('waConfirmClose').addEventListener('click', function () { box.hidden = true; box.style.display = 'none'; });
+      }
+      $('waConfirmText').value = text;
+      box.hidden = false; box.style.display = 'flex';
+      $('waConfirmSend').focus();
+    }
+
     function afterSubmit(dlg, text) {
       closeSheet(dlg);
       toast(text);
@@ -3082,6 +3120,7 @@
       const btn = $('leaveSubmit');
       busy(btn, true);
       clearMsg(msg);
+      const typeLabel = ($('leaveType').selectedOptions[0] || {}).textContent || type;
       api('submitRequest', {
         employeeId: current.id, requestType: 'LEAVE', leaveType: type,
         startDate: start, endDate: end, reason: reason
@@ -3089,6 +3128,7 @@
         $('leaveReason').value = '';
         $('leaveType').value = '';
         afterSubmit($('sheet-leave'), 'Pengajuan cuti terkirim (' + res.requestId + '). Menunggu persetujuan.');
+        waConfirmOpen(waSubmitText('PENGAJUAN CUTI', typeLabel, start, end, reason, res.requestId));
       }).catch(function (err) {
         showMsg(msg, 'error', err.message);
       }).finally(function () { busy(btn, false); });
@@ -3248,6 +3288,7 @@
         $('dcAck').checked = false;
         dcReset();
         afterSubmit($('sheet-sick'), 'Laporan sakit terkirim (' + res.requestId + '). Jangan lupa serahkan surat dokter asli ke HR setelah kembali bekerja.');
+        waConfirmOpen(waSubmitText('IZIN SAKIT', 'SL (Sakit, dengan surat dokter)', start, end, reason, res.requestId));
       }).catch(function (err) {
         showMsg(msg, 'error', err.message);
       }).finally(function () { busy(btn, false); });

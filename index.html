@@ -2053,6 +2053,14 @@
         </div>
       </div>
       <div class="field-hint" id="leaveDays">Maksimal 3 hari berturut-turut.</div>
+      <div id="grpWarn" hidden style="margin-top:10px;background:#FEF3F2;border:1px solid #F4C7C1;color:#7A271A;border-radius:12px;padding:12px;font-size:14px;line-height:1.45">
+        <b>⚠️ Batas cuti grup terlampaui</b>
+        <div id="grpWarnText" style="margin-top:4px"></div>
+        <label style="display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-weight:600;cursor:pointer">
+          <input type="checkbox" id="grpConfirm" style="width:22px;height:22px;flex-shrink:0;margin-top:1px">
+          <span id="grpConfirmLabel">Saya sudah konfirmasi ke Leader Driver</span>
+        </label>
+      </div>
 
       <label for="leaveReason">Alasan</label>
       <textarea id="leaveReason" placeholder="Contoh: acara keluarga di kampung"></textarea>
@@ -2280,7 +2288,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-22.4';
+    const APP_VERSION = '2026-12-22.5';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -2953,6 +2961,7 @@
         if (!$('leaveStart').value) $('leaveStart').value = todayIso();
         if (!$('leaveEnd').value) $('leaveEnd').value = $('leaveStart').value;
         updateLeaveDays();
+        scheduleGroupCheck();
       },
       sick: function () {
         clearMsg($('sickMsg'));
@@ -3075,6 +3084,33 @@
       const carry = Number(t === 'AL' ? myBal.alCarryoverRemaining : myBal.dpCarryoverRemaining) || 0;
       return Math.max(0, Number(raw) || 0) + Math.max(0, carry) <= 0;
     }
+    // ---------- Batas cuti per grup Shuttle Driver ----------
+    let grpState = null, grpTimer = null, grpSeq = 0;
+    function checkGroupLimit() {
+      const start = $('leaveStart').value, end = $('leaveEnd').value || start;
+      const seq = ++grpSeq;
+      if (!current || !start || end < start) { grpState = null; renderGroupWarn(); return Promise.resolve(); }
+      return api('checkGroupLeave', current.id, start, end).then(function (r) {
+        if (seq !== grpSeq) return;
+        grpState = r && r.over && r.over.length ? r : null;
+        renderGroupWarn();
+      }).catch(function () { if (seq === grpSeq) { grpState = null; renderGroupWarn(); } });
+    }
+    function renderGroupWarn() {
+      const box = $('grpWarn');
+      if (!grpState) { box.hidden = true; $('grpConfirm').checked = false; return; }
+      const lead = grpState.leader || 'Leader Driver grup kamu';
+      $('grpWarnText').innerHTML = 'Di <b>' + esc(grpState.group) + '</b> maksimal ' + grpState.max + ' orang cuti di hari yang sama, dan sudah penuh pada:' +
+        '<ul style="margin:6px 0 0;padding-left:18px">' + grpState.over.map(function (o) {
+          return '<li><b>' + esc(fmtDate(o.date)) + '</b>: ' + esc(o.names.join(', ')) + '</li>';
+        }).join('') + '</ul>' +
+        '<div style="margin-top:6px">Konfirmasi dulu ke Leader Driver <b>' + esc(lead) + '</b> sebelum mengirim pengajuan.</div>';
+      $('grpConfirmLabel').textContent = 'Saya sudah konfirmasi ke Leader Driver ' + lead;
+      box.hidden = false;
+    }
+    function scheduleGroupCheck() { clearTimeout(grpTimer); grpTimer = setTimeout(checkGroupLimit, 400); }
+    ['leaveStart', 'leaveEnd'].forEach(function (id) { $(id).addEventListener('change', scheduleGroupCheck); });
+
     function updateLeaveDays() {
       const n = dayCount($('leaveStart').value, $('leaveEnd').value);
       let txt = n > 0
@@ -3117,19 +3153,28 @@
         return showMsg(msg, 'error', 'Saldo ' + type + ' kamu 0 hari, jadi tidak bisa mengajukan ' + type + '. Pilih UL - Cuti Tanpa Dibayar.');
       }
 
+      if (grpState && !$('grpConfirm').checked) {
+        return showMsg(msg, 'error', 'Batas cuti ' + grpState.group + ' sudah penuh di tanggal itu. Konfirmasi dulu ke Leader Driver ' + (grpState.leader || '') + ', lalu centang kotak konfirmasi.');
+      }
+
       const btn = $('leaveSubmit');
       busy(btn, true);
       clearMsg(msg);
       const typeLabel = ($('leaveType').selectedOptions[0] || {}).textContent || type;
+      const leaderNote = grpState && $('grpConfirm').checked
+        ? 'Catatan: ' + grpState.group + ' sudah ' + grpState.max + ' orang cuti, sudah konfirmasi ke Leader Driver ' + (grpState.leader || '') : '';
       api('submitRequest', {
         employeeId: current.id, requestType: 'LEAVE', leaveType: type,
-        startDate: start, endDate: end, reason: reason
+        startDate: start, endDate: end, reason: reason,
+        leaderConfirmed: !!(grpState && $('grpConfirm').checked)
       }).then(function (res) {
         $('leaveReason').value = '';
         $('leaveType').value = '';
+        grpState = null; renderGroupWarn();
         afterSubmit($('sheet-leave'), 'Pengajuan cuti terkirim (' + res.requestId + '). Menunggu persetujuan.');
-        waConfirmOpen(waSubmitText('PENGAJUAN CUTI', typeLabel, start, end, reason, res.requestId));
+        waConfirmOpen(waSubmitText('PENGAJUAN CUTI', typeLabel, start, end, reason, res.requestId) + (leaderNote ? '\n' + leaderNote : ''));
       }).catch(function (err) {
+        if (/^GROUP_LIMIT:/.test(err.message)) { checkGroupLimit(); return showMsg(msg, 'error', err.message.replace(/^GROUP_LIMIT:\s*/, '')); }
         showMsg(msg, 'error', err.message);
       }).finally(function () { busy(btn, false); });
     });

@@ -2280,7 +2280,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-22.1';
+    const APP_VERSION = '2026-12-22.2';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -5794,9 +5794,23 @@
         const wrap = document.createElement('div');
         wrap.className = 'appr-wa';
         wrap.setAttribute('style', 'margin-top:10px;display:flex;flex-direction:column;gap:6px');
-        wrap.innerHTML = '<pre style="margin:0;white-space:pre-wrap;font:inherit;font-size:13px;background:#F3F7F5;border-radius:10px;padding:10px">' + esc(text) + '</pre>' +
-          '<button type="button" class="btn" style="margin:0;min-height:46px;background:#1E5246;color:#fff;border:0">Bagikan ke grup WA</button>';
-        wrap.querySelector('button').addEventListener('click', function () { shareToWa(text, this); });
+        const NOTE = 'Catatan: Sudah disetujui oleh Leader Driver';
+        wrap.innerHTML = '<label style="font-size:12px;color:var(--muted, #4B6B62)">Pesan untuk grup WA (bisa diedit)</label>' +
+          '<textarea class="appr-wa-text" rows="7" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;background:#F3F7F5;border:1px solid #D5E3DD;border-radius:10px;padding:10px;resize:vertical">' + esc(text) + '</textarea>' +
+          '<button type="button" class="btn btn-ghost appr-wa-leader" style="margin:0;min-height:44px">+ Disetujui Leader Driver</button>' +
+          '<button type="button" class="btn appr-wa-send" style="margin:0;min-height:46px;background:#1E5246;color:#fff;border:0">Bagikan ke grup WA</button>';
+        const ta = wrap.querySelector('.appr-wa-text');
+        const lb = wrap.querySelector('.appr-wa-leader');
+        lb.addEventListener('click', function () {
+          if (ta.value.indexOf(NOTE) !== -1) {
+            ta.value = ta.value.replace('\n' + NOTE, '').replace(NOTE, '');
+            lb.textContent = '+ Disetujui Leader Driver';
+          } else {
+            ta.value = ta.value.replace(/\s+$/, '') + '\n' + NOTE;
+            lb.textContent = '✓ Disetujui Leader Driver (ketuk untuk hapus)';
+          }
+        });
+        wrap.querySelector('.appr-wa-send').addEventListener('click', function () { shareToWa(ta.value.trim(), this); });
         el.appendChild(wrap);
       });
     }

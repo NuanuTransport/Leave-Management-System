@@ -2288,7 +2288,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-22.5';
+    const APP_VERSION = '2026-12-22.6';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -5533,7 +5533,7 @@
           return '<div class="up-row" style="display:flex;align-items:center;gap:10px"><span class="av" style="flex-shrink:0;width:40px;height:40px;border-radius:50%;overflow:hidden;display:grid;place-items:center;font-size:14px;font-weight:800;color:#fff;background:var(--fern)">' + avInner(x) + '</span>' +
             '<span style="flex:1;min-width:0"><b>' + esc(x.name) + '</b><small class="up-team">' + esc(x.dateText) + ' · ' + esc(when(x)) + (x.position ? ' · ' + esc(x.position) : '') + (x.hasPhoto ? '' : ' · belum ada foto') + '</small></span>' +
             '<button type="button" class="btn ' + (x.days === 0 ? 'btn-primary' : 'btn-ghost') + '" style="width:auto;margin:0;flex-shrink:0;min-height:44px;padding:0 14px" data-bday-id="' + esc(x.id) + '" data-bday-date="' + esc(x.date) + '">Buat kartu</button></div>';
-        }).join('') + '</div>' : '<div class="card"><p class="item-note">Tidak ada staff yang berulang tahun dalam 30 hari ke depan.</p></div>';
+        }).join('') + '</div>' : '<div class="card"><p class="item-note">Hari ini tidak ada staff yang berulang tahun.</p></div>';
         if (r.missing) html += '<p class="muted-sm" style="margin:10px 0 0">' + r.missing + ' staff aktif belum punya tanggal lahir (kolom Birth Date di tab EMPLOYEE), jadi belum muncul di daftar ini.</p>';
         $('bdayBody').innerHTML = html;
       }).catch(function (err) {

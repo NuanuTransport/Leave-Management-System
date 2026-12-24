@@ -1438,6 +1438,11 @@
             <span class="action-text"><strong>Sakit</strong><span>Wajib melampirkan surat dokter</span></span>
             <span class="action-arrow" aria-hidden="true">›</span>
           </button>
+          <button class="action" type="button" data-open="early">
+            <span class="action-icon" aria-hidden="true">🏃</span>
+            <span class="action-text"><strong>Izin pulang awal</strong><span>Keperluan mendesak saat jam kerja (atau datang terlambat)</span></span>
+            <span class="action-arrow" aria-hidden="true">›</span>
+          </button>
           <button class="action" type="button" data-open="ct" id="ctAction" hidden>
             <span class="action-icon" aria-hidden="true">🕒</span>
             <span class="action-text"><strong>Klaim CT</strong><span id="ctActionSub">Pakai jam lembur untuk masuk siang atau pulang awal</span></span>
@@ -1596,6 +1601,11 @@
           <span class="menu-text"><strong>Form cuti (PDF)</strong><span>Application for Leave yang disetujui: unduh / kirim email</span></span>
           <span class="action-arrow" aria-hidden="true">›</span>
         </button>
+        <button class="menu-item" type="button" id="eformOpen" data-goto="eform" hidden>
+          <span class="menu-ic" aria-hidden="true">🏃</span>
+          <span class="menu-text"><strong>Form izin pulang awal</strong><span>Izin pulang awal / terlambat: unduh PDF, kirim ke HR</span></span>
+          <span class="action-arrow" aria-hidden="true">›</span>
+        </button>
         <button class="menu-item" type="button" id="bdayOpen" data-goto="bday" hidden>
           <span class="menu-ic" aria-hidden="true">🎂</span>
           <span class="menu-text"><strong>Kartu ulang tahun</strong><span>Buat kartu ucapan staff &amp; kirim ke grup WhatsApp</span></span>
@@ -1740,6 +1750,15 @@
     </section>
 
     <!-- ================= FORM CUTI PDF (ADMIN) ================= -->
+    <section class="panel" id="panel-eform" hidden>
+      <button class="back-link" type="button" data-goto="more">‹ Lainnya</button>
+      <h2 class="page-title">Form izin pulang awal (HR)</h2>
+      <p class="muted-sm" style="margin:0 0 10px">Form "LATE / LEAVING ON WORKING HOURS" dari pengajuan staff. Kirim ke HR lewat email di hari yang sama.</p>
+      <div class="seg" style="margin-bottom:10px"><button type="button" id="efSegNew" aria-pressed="true">Belum dikirim</button><button type="button" id="efSegAll" aria-pressed="false">Semua (31 hari)</button></div>
+      <div class="msg" id="efMsg"></div>
+      <div id="efBody"><div class="loading">Memuat…</div></div>
+    </section>
+
     <section class="panel" id="panel-lform" hidden>
       <button class="back-link" type="button" data-goto="more">‹ Lainnya</button>
       <h2 class="page-title">Form cuti (PDF)</h2>
@@ -2137,6 +2156,93 @@
   </dialog>
 
   <!-- ================= FORM: CT ================= -->
+  <dialog class="sheet" id="sheet-early" aria-labelledby="earlyTitle">
+    <div class="sheet-inner">
+      <div class="sheet-head">
+        <h2 id="earlyTitle">Izin pulang lebih awal</h2>
+        <button class="sheet-close" type="button" data-close aria-label="Tutup">✕</button>
+      </div>
+      <p class="sheet-sub" data-who></p>
+      <div id="earlyRules">
+        <p style="margin:0 0 10px;font-size:14px">Baca ketentuan HR berikut sebelum mengajukan izin.</p>
+        <div class="dc-tips" style="margin-bottom:10px">
+          <strong>1. Izin pulang lebih awal dan tidak kembali</strong>
+          <ul>
+            <li>Hanya untuk keperluan yang <b>mendesak (urgent)</b>.</li>
+            <li>Driver <b>wajib menginformasikan Leader Driver</b> masing-masing terlebih dahulu.</li>
+            <li>Mekanik, Taxi, dan Last Mile <b>langsung menginformasikan ke Admin atau SPV</b>.</li>
+            <li>Izin <b>wajib disetujui oleh SPV atau Assistant Manager</b> lewat app sebelum meninggalkan pekerjaan.</li>
+            <li>Wajib membuat <b>form izin dari HR</b>. Admin dapat membantu pembuatannya (form dibuat otomatis dari pengajuan ini).</li>
+            <li>Form dikirim ke HR lewat email <b>di hari yang sama</b> (dilakukan oleh Admin).</li>
+          </ul>
+        </div>
+        <div class="dc-tips" style="margin-bottom:10px">
+          <strong>2. Lupa absen</strong>
+          <ul>
+            <li>Jika tidak ada catatan absen (masuk atau pulang), <b>AL akan dipotong</b> atau hari itu dimasukkan sebagai cuti.</li>
+            <li>Jika merasa salah potong, konfirmasi ke <b>Pak Rama (HR)</b>.</li>
+          </ul>
+        </div>
+        <div class="dc-tips" style="margin-bottom:10px">
+          <strong>3. Mesin fingerprint rusak</strong>
+          <ul>
+            <li>Admin / SPV / Asmen wajib menginformasikan ke HR, dengan lokasi mesin, tanggal, dan jam.</li>
+          </ul>
+        </div>
+        <div class="dc-tips" style="margin-bottom:12px">
+          <strong>4. Cuti dan tukar shift</strong>
+          <ul>
+            <li>Wajib lewat link / app yang disediakan.</li>
+            <li>Perubahan atau pembatalan DP / AL wajib diinformasikan ke Admin secara terpisah.</li>
+          </ul>
+        </div>
+        <label class="dc-check">
+          <input type="checkbox" id="earlyRulesAck">
+          <span>Saya sudah membaca dan memahami ketentuan di atas</span>
+        </label>
+        <button class="btn btn-primary" type="button" id="earlyRulesNext" disabled style="margin-top:10px">Lanjut isi form izin</button>
+      </div>
+      <div id="earlyFormWrap" hidden>
+      <div class="dc-tips">
+        <strong>Ingat:</strong>
+        <ul>
+          <li>Hanya untuk keperluan <b>mendesak (urgent)</b>.</li>
+          <li id="earlyRuleWho">Informasikan dulu ke Leader / Admin / SPV sebelum meninggalkan pekerjaan.</li>
+          <li>Tunggu <b>persetujuan SPV / Assistant Manager</b> sebelum pulang.</li>
+        </ul>
+        <button type="button" id="earlyRulesBack" style="border:0;background:none;color:#1E5246;font-weight:600;padding:4px 0;text-decoration:underline">Baca lagi ketentuan lengkap</button>
+      </div>
+      <label>Jenis izin</label>
+      <div class="seg" id="earlyKindSeg" style="margin-bottom:4px">
+        <button type="button" data-ek="EARLY" aria-pressed="true">Pulang lebih awal</button>
+        <button type="button" data-ek="LATE" aria-pressed="false">Datang terlambat</button>
+      </div>
+      <label for="earlyDate">Tanggal</label>
+      <input type="date" id="earlyDate">
+      <div class="row-2">
+        <div>
+          <label for="earlyIn">Jam masuk <span class="muted-sm" id="earlyInHint">(opsional)</span></label>
+          <input type="time" id="earlyIn">
+        </div>
+        <div>
+          <label for="earlyOut">Jam keluar <span class="muted-sm" id="earlyOutHint">(wajib)</span></label>
+          <input type="time" id="earlyOut">
+        </div>
+      </div>
+      <p class="muted-sm" id="earlyTimeNote" style="margin:4px 0 0">Jam masuk boleh dikosongkan, nanti diambil dari jam absen fingerprint.</p>
+      <label for="earlyReason">Alasan (keperluan mendesak)</label>
+      <textarea id="earlyReason" maxlength="300" placeholder="Contoh: anak sakit, harus dijemput dari sekolah"></textarea>
+      <label class="dc-check" style="margin-top:10px">
+        <input type="checkbox" id="earlyInformed">
+        <span id="earlyInformedText">Saya sudah menginformasikan ke Admin / SPV</span>
+      </label>
+      <div class="msg" id="earlyMsg"></div>
+      <button class="btn btn-primary" type="button" id="earlySubmit">Kirim izin</button>
+      </div>
+      <div id="earlyMine" style="margin-top:14px"></div>
+    </div>
+  </dialog>
+
   <dialog class="sheet" id="sheet-ct" aria-labelledby="ctTitle">
     <div class="sheet-inner">
       <div class="sheet-head">
@@ -2288,7 +2394,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-22.6';
+    const APP_VERSION = '2026-12-24.3';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -2494,12 +2600,12 @@
       let nav = name === 'dash' ? 'data' : name;
       if ((name === 'approval' || name === 'admin') && $('tab-' + name).hidden) nav = 'more';
       if (name === 'inbox') nav = 'data';
-      if (['ann', 'profile', 'dir', 'docs', 'slip', 'resign', 'offb', 'train', 'lform', 'bday'].indexOf(name) !== -1) nav = 'more';
+      if (['ann', 'profile', 'dir', 'docs', 'slip', 'resign', 'offb', 'train', 'lform', 'eform', 'bday'].indexOf(name) !== -1) nav = 'more';
       ['data', 'schedule', 'history', 'more', 'approval', 'admin'].forEach(function (t) {
         $('tab-' + t).setAttribute('aria-selected', String(nav === t));
       });
       document.querySelectorAll('.back-link').forEach(function (bl) { bl.hidden = nav !== 'more'; });
-      ['data', 'schedule', 'history', 'more', 'admin', 'approval', 'inbox', 'ann', 'profile', 'dir', 'docs', 'dash', 'slip', 'resign', 'offb', 'train', 'lform', 'bday'].forEach(function (t) {
+      ['data', 'schedule', 'history', 'more', 'admin', 'approval', 'inbox', 'ann', 'profile', 'dir', 'docs', 'dash', 'slip', 'resign', 'offb', 'train', 'lform', 'eform', 'bday'].forEach(function (t) {
         $('panel-' + t).hidden = name !== t;
       });
       if (name === 'slip') showSlip();
@@ -2507,6 +2613,7 @@
       if (name === 'offb') loadOffb();
       if (name === 'train') loadTraining();
       if (name === 'lform') loadLform();
+      if (name === 'eform') loadEform();
       if (name === 'bday') loadBday();
       if (name === 'dash') loadDash();
       document.body.classList.toggle('wide', name === 'dash' || (name === 'schedule' && isMgmt()));
@@ -2963,6 +3070,14 @@
         updateLeaveDays();
         scheduleGroupCheck();
       },
+      early: function () {
+        clearMsg($('earlyMsg'));
+        if (!$('earlyDate').value) $('earlyDate').value = todayIso();
+        $('earlyInformed').checked = false;
+        earlyShowRules(true);
+        earlySetKind(earlyKind);
+        loadEarlyMine();
+      },
       sick: function () {
         clearMsg($('sickMsg'));
         if (!$('sickStart').value) $('sickStart').value = todayIso();
@@ -3337,6 +3452,88 @@
       }).catch(function (err) {
         showMsg(msg, 'error', err.message);
       }).finally(function () { busy(btn, false); });
+    });
+
+    // ---------- Izin pulang lebih awal / datang terlambat ----------
+    let earlyKind = 'EARLY', earlyInformTo = '';
+    function earlySetKind(k) {
+      earlyKind = k === 'LATE' ? 'LATE' : 'EARLY';
+      document.querySelectorAll('#earlyKindSeg [data-ek]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.ek === earlyKind)); });
+      const late = earlyKind === 'LATE';
+      $('earlyTitle').textContent = late ? 'Izin datang terlambat' : 'Izin pulang lebih awal';
+      $('earlyInHint').textContent = late ? '(wajib)' : '(opsional)';
+      $('earlyOutHint').textContent = late ? '(opsional)' : '(wajib)';
+      $('earlyTimeNote').textContent = late ? 'Isi jam perkiraan kamu datang.' : 'Jam masuk boleh dikosongkan, nanti diambil dari jam absen fingerprint.';
+    }
+    function earlyInformLabel() {
+      if (earlyInformTo) return earlyInformTo;
+      return /shuttle\s*driver/i.test(current && current.position || '') ? 'Leader Driver' : 'Admin / SPV';
+    }
+    function renderEarlyInform() {
+      const t = earlyInformLabel();
+      $('earlyRuleWho').innerHTML = 'Wajib informasikan dulu ke <b>' + esc(t) + '</b> sebelum meninggalkan pekerjaan.';
+      $('earlyInformedText').textContent = 'Saya sudah menginformasikan ke ' + t;
+    }
+    function loadEarlyMine() {
+      renderEarlyInform();
+      $('earlyMine').innerHTML = '';
+      api('earlyLeaveMine', current.id).then(function (r) {
+        earlyInformTo = (r && r.informTo) || '';
+        renderEarlyInform();
+        const items = (r && r.items) || [];
+        if (!items.length) return;
+        $('earlyMine').innerHTML = '<p class="muted-sm" style="margin:0 0 6px"><b>Izin terakhir</b></p>' + items.slice(0, 5).map(function (x) {
+          return '<div class="card" style="padding:10px;margin-bottom:6px;font-size:13px"><b>' + esc(x.dateText) + '</b> · ' + esc(x.kind) +
+            (x.timeOut ? ' · keluar ' + esc(x.timeOut) : '') + (x.timeIn && /terlambat/i.test(x.kind) ? ' · datang ' + esc(x.timeIn) : '') +
+            '<br><span class="muted-sm">' + esc(x.reason) + '</span><br><span class="muted-sm">' +
+            (x.status === 'REJECTED' ? '❌ Ditolak' + (x.approver ? ' oleh ' + esc(x.approver) : '') + (x.rejectReason ? ': ' + esc(x.rejectReason) : '')
+              : x.status === 'APPROVED' ? '✅ Disetujui ' + esc(x.approver || '') + (x.sent ? ' · form sudah dikirim ke HR' : ' · form belum dikirim ke HR')
+              : '⏳ Menunggu persetujuan SPV / Assistant Manager') + '</span></div>';
+        }).join('');
+      }).catch(function () {});
+    }
+    function earlyShowRules(show) {
+      $('earlyRules').hidden = !show;
+      $('earlyFormWrap').hidden = show;
+      if (show) { $('earlyRulesAck').checked = false; $('earlyRulesNext').disabled = true; }
+      const inner = $('sheet-early').querySelector('.sheet-inner');
+      if (inner) inner.scrollTop = 0;
+    }
+    $('earlyRulesAck').addEventListener('change', function () { $('earlyRulesNext').disabled = !this.checked; });
+    $('earlyRulesNext').addEventListener('click', function () { if ($('earlyRulesAck').checked) earlyShowRules(false); });
+    $('earlyRulesBack').addEventListener('click', function () { earlyShowRules(true); });
+    document.querySelectorAll('#earlyKindSeg [data-ek]').forEach(function (b) {
+      b.addEventListener('click', function () { earlySetKind(b.dataset.ek); });
+    });
+    $('earlySubmit').addEventListener('click', function () {
+      const msg = $('earlyMsg');
+      const date = $('earlyDate').value, tIn = $('earlyIn').value, tOut = $('earlyOut').value;
+      const reason = $('earlyReason').value.trim();
+      if (!date) return showMsg(msg, 'error', 'Isi tanggal.');
+      if (earlyKind === 'EARLY' && !tOut) return showMsg(msg, 'error', 'Isi jam keluar / pulang.');
+      if (earlyKind === 'LATE' && !tIn) return showMsg(msg, 'error', 'Isi jam datang.');
+      if (reason.length < 5) return showMsg(msg, 'error', 'Tulis alasan keperluan mendesak.');
+      if (!$('earlyRulesAck').checked) { earlyShowRules(true); return; }
+      if (!$('earlyInformed').checked) return showMsg(msg, 'error', 'Informasikan dulu ke ' + earlyInformLabel() + ', lalu centang konfirmasinya.');
+      const btn = $('earlySubmit');
+      busy(btn, true, 'Mengirim…');
+      clearMsg(msg);
+      api('submitEarlyLeave', { employeeId: current.id, kind: earlyKind, date: date, timeIn: tIn, timeOut: tOut, reason: reason, informed: true })
+        .then(function (res) {
+          $('earlyReason').value = ''; $('earlyIn').value = ''; $('earlyOut').value = '';
+          closeSheet($('sheet-early'));
+          toast('Izin terkirim (' + res.id + '). Tunggu persetujuan SPV / Assistant Manager sebelum pulang.');
+          const late = res.kind === 'LATE';
+          const lines = ['📝 ' + (late ? 'IZIN DATANG TERLAMBAT' : 'IZIN PULANG LEBIH AWAL'), 'Nama: ' + current.name];
+          if (current.position) lines.push('Posisi: ' + current.position);
+          lines.push('Tanggal: ' + fmtDate(date));
+          if (res.timeIn) lines.push((late ? 'Jam datang: ' : 'Jam masuk: ') + res.timeIn);
+          if (res.timeOut) lines.push('Jam keluar: ' + res.timeOut);
+          lines.push('Alasan: ' + reason, 'Sudah info ke: ' + res.informTo, 'ID: ' + res.id, 'Status: Menunggu persetujuan SPV / Assistant Manager');
+          waConfirmOpen(lines.join('\n'));
+        })
+        .catch(function (err) { showMsg(msg, 'error', /tidak diizinkan|not allowed|unknown/i.test(err.message) ? 'Server belum diperbarui (Deploy > New version).' : err.message); })
+        .finally(function () { busy(btn, false); });
     });
 
     // ---------- CT ----------
@@ -5057,7 +5254,7 @@
       const quick = isHrS
         ? [['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['slip', '💵', 'Slip gaji'], ['docs', '📑', 'Data & kontrak'], ['train', '🎓', 'Pelatihan'], ['offb', '🚪', 'Resign'], ['leave', '📝', 'Input cuti / DP'], ['ann', '📣', 'Pengumuman'], ['dir', '👥', 'Direktori']]
         : isAdm
-        ? [['duty', '🟢', 'On duty'], ['leave', '📝', 'Input cuti / DP'], ['ot', '⏱️', 'Lembur'], ['lform', '📄', 'Form cuti PDF'], ['bday', '🎂', 'Ulang tahun'], ['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['ann', '📣', 'Pengumuman'], ['docs', '📑', 'Data & kontrak'], ['offb', '🚪', 'Resign']]
+        ? [['duty', '🟢', 'On duty'], ['leave', '📝', 'Input cuti / DP'], ['ot', '⏱️', 'Lembur'], ['lform', '📄', 'Form cuti PDF'], ['eform', '🏃', 'Izin pulang awal'], ['bday', '🎂', 'Ulang tahun'], ['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['ann', '📣', 'Pengumuman'], ['docs', '📑', 'Data & kontrak'], ['offb', '🚪', 'Resign']]
         : [['approval', '✔️', 'Approval'], ['duty', '🟢', 'On duty'], ['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['ann', '📣', 'Pengumuman'], ['offb', '🚪', 'Resign']];
       side += card('Menu cepat', '<div class="quick-grid">' + quick.map(function (q) {
         return '<button type="button" class="quick" data-dash="' + q[0] + '"><span>' + q[1] + '</span>' + esc(q[2]) + (q[0] === 'approval' && p.count ? '<b class="qb">' + p.count + '</b>' : '') + '</button>';
@@ -5592,6 +5789,76 @@
             (x.sent ? '<p class="muted-sm" style="margin-top:8px">Terakhir: ' + esc(x.sent) + '</p>' : '') + '</div>' : '') + '</div>';
       }).join('') + '</div>';
     }
+    // ---------- Admin: form izin pulang awal (HR) ----------
+    let efData = null, efMode = 'new', efOpenId = '';
+    function loadEform() {
+      clearMsg($('efMsg'));
+      if (!admin) { $('efBody').innerHTML = '<div class="card"><p class="item-note">Masuk sebagai Admin untuk membuka menu ini.</p></div>'; return Promise.resolve(); }
+      if (!efData) $('efBody').innerHTML = '<div class="loading">Memuat…</div>';
+      return adminApi('earlyFormList', 31).then(function (r) { efData = r; renderEform(); })
+        .catch(function (err) { $('efBody').innerHTML = '<div class="card"><p class="item-note">' + esc(/tidak diizinkan|not allowed|unknown/i.test(err.message) ? 'Server belum diperbarui (Deploy > New version).' : err.message) + '</p></div>'; });
+    }
+    function renderEform() {
+      let list = (efData && efData.items) || [];
+      if (efMode === 'new') list = list.filter(function (x) { return !x.sent && x.status !== 'REJECTED'; });
+      if (!list.length) { $('efBody').innerHTML = '<div class="card"><p class="item-note">' + (efMode === 'new' ? 'Semua form izin yang disetujui sudah dikirim ke HR. 👍' : 'Belum ada izin dalam 31 hari terakhir.') + '</p></div>'; return; }
+      $('efBody').innerHTML = '<div class="card dir-list">' + list.map(function (x) {
+        const open = efOpenId === x.id;
+        const late = /terlambat/i.test(x.kind);
+        return '<div class="doc-staff' + (open ? ' open' : '') + '"><div class="doc-staff-head" data-ef-open="' + esc(x.id) + '"><span class="av">' + (late ? 'LT' : 'PA') + '</span>' +
+          '<span class="dir-text"><b>' + esc(x.name) + '</b><span>' + esc(x.kind) + ' · ' + esc(x.dateText) + (x.timeOut ? ' · keluar ' + esc(x.timeOut) : '') + (late && x.timeIn ? ' · datang ' + esc(x.timeIn) : '') + '</span>' +
+          '<span class="doc-chips">' +
+          (x.status === 'PENDING' ? '<span class="doc-chip warn">Menunggu persetujuan SPV / Asmen</span>'
+            : x.status === 'REJECTED' ? '<span class="doc-chip warn">Ditolak ' + esc(x.approver || '') + '</span>'
+            : '<span class="doc-chip ok">Disetujui ' + esc(x.approver || '') + '</span>' + (x.sent ? '<span class="doc-chip ok">Terkirim ' + esc(x.sent.split(' ke ')[0]) + '</span>' : '<span class="doc-chip warn">Belum dikirim ke HR</span>')) +
+          '<span class="doc-chip">Info: ' + esc(x.informed || '-') + '</span></span></span>' +
+          '<span class="action-arrow">' + (open ? '▾' : '›') + '</span></div>' +
+          (open ? '<div class="offb-detail">' +
+            '<p class="muted-sm" style="margin:0 0 8px"><b>Posisi:</b> ' + esc(x.position) + '<br><b>Alasan:</b> ' + esc(x.reason) +
+              (x.status === 'REJECTED' && x.rejectReason ? '<br><b>Alasan ditolak:</b> ' + esc(x.rejectReason) : '') + '</p>' +
+            (x.status !== 'APPROVED'
+              ? '<p class="muted-sm" style="margin:0 0 8px">' + (x.status === 'PENDING' ? 'Form bisa dikirim ke HR setelah disetujui SPV / Assistant Manager di menu Approval.' : 'Izin ditolak, form tidak dikirim ke HR.') + '</p>' +
+                '<button class="btn btn-line" type="button" data-ef-del="' + esc(x.id) + '" style="width:100%">Hapus (salah input)</button>'
+              : '<button class="btn btn-ghost" type="button" data-ef-pdf="' + esc(x.id) + '" style="width:100%">📄 Unduh PDF</button>' +
+            '<label>Kepada (HR)</label><input type="email" id="efTo" value="' + esc(efData.to || '') + '" placeholder="nama@nuanu.com">' +
+            '<p class="muted-sm" style="margin:4px 0 0">Hanya alamat @nuanu.com. CC tetap ikut otomatis (Dimas, Angie, Windhu, Veriyanto).</p>' +
+            '<label>CC tambahan (opsional)</label><input type="text" id="efCc" value="">' +
+            '<button class="btn btn-primary" type="button" data-ef-send="' + esc(x.id) + '">✉️ Kirim ke HR dengan PDF</button>' +
+            '<button class="btn btn-line" type="button" data-ef-del="' + esc(x.id) + '" style="width:100%;margin-top:8px">Hapus (salah input)</button>' +
+            (x.sent ? '<p class="muted-sm" style="margin-top:8px">Terakhir: ' + esc(x.sent) + '</p>' : '')) + '</div>' : '') + '</div>';
+      }).join('') + '</div>';
+    }
+    $('efSegNew').addEventListener('click', function () { efMode = 'new'; $('efSegNew').setAttribute('aria-pressed', 'true'); $('efSegAll').setAttribute('aria-pressed', 'false'); renderEform(); });
+    $('efSegAll').addEventListener('click', function () { efMode = 'all'; $('efSegAll').setAttribute('aria-pressed', 'true'); $('efSegNew').setAttribute('aria-pressed', 'false'); renderEform(); });
+    $('efBody').addEventListener('click', function (e) {
+      const oh = e.target.closest('[data-ef-open]');
+      if (oh) { const id = oh.getAttribute('data-ef-open'); efOpenId = efOpenId === id ? '' : id; renderEform(); return; }
+      const pb = e.target.closest('[data-ef-pdf]');
+      if (pb) {
+        busy(pb, true, 'Membuat PDF…');
+        adminApi('earlyFormPdf', pb.getAttribute('data-ef-pdf')).then(function (r) { saveB64(r.name, r.base64); })
+          .catch(function (err) { showMsg($('efMsg'), 'error', err.message); }).finally(function () { busy(pb, false); });
+        return;
+      }
+      const sb = e.target.closest('[data-ef-send]');
+      if (sb) {
+        const to = $('efTo').value.trim();
+        if (!to) return showMsg($('efMsg'), 'error', 'Isi email HR.');
+        busy(sb, true, 'Mengirim…');
+        adminApi('earlyFormSend', sb.getAttribute('data-ef-send'), to, $('efCc').value.trim()).then(function () {
+          toast('Form izin terkirim ke HR.'); efOpenId = ''; return loadEform();
+        }).catch(function (err) { showMsg($('efMsg'), 'error', err.message); }).finally(function () { busy(sb, false); });
+        return;
+      }
+      const db = e.target.closest('[data-ef-del]');
+      if (db) {
+        if (db.dataset.confirm !== '1') { db.dataset.confirm = '1'; db.textContent = 'Tekan sekali lagi untuk menghapus'; return; }
+        busy(db, true, 'Menghapus…');
+        adminApi('earlyFormDelete', db.getAttribute('data-ef-del')).then(function () { toast('Izin dihapus.'); efOpenId = ''; return loadEform(); })
+          .catch(function (err) { showMsg($('efMsg'), 'error', err.message); }).finally(function () { busy(db, false); });
+      }
+    });
+
     function saveB64(name, b64, mime) {
       const bin = atob(b64), arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
@@ -5711,6 +5978,7 @@
       $('docsOpen').hidden = !(adm || hr || (admin && !admin.reportOnly));
       $('slipOpen').hidden = !current;
       $('lformOpen').hidden = !(adm && admin && !admin.reportOnly && !admin.hr);
+      $('eformOpen').hidden = !(adm && admin && !admin.reportOnly && !admin.hr);
       $('bdayOpen').hidden = !(admin && !admin.reportOnly);
       $('resignOpen').hidden = !current || isMgmt();
       $('offbOpen').hidden = !(mgr || adm || hr);

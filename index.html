@@ -2394,7 +2394,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-24.3';
+    const APP_VERSION = '2026-12-28.1';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -3712,7 +3712,12 @@
         $('swapNote').value = '';
         $('swapPartner').value = '';
         swapPartner = null;
-        afterSubmit($('sheet-swap'), 'Permintaan tukar shift terkirim ke ' + partnerName + '. Menunggu konfirmasi rekan.');
+        if (res && res.status === 'SWAPPED') {
+          afterSubmit($('sheet-swap'), 'Tukar shift berhasil. Jadwal kamu dan ' + partnerName + ' sudah langsung ditukar.');
+          try { loadSchedule(0); teamCache = {}; } catch (e) {}
+        } else {
+          afterSubmit($('sheet-swap'), 'Permintaan tukar shift terkirim ke ' + partnerName + '. Menunggu konfirmasi rekan.');
+        }
       }).catch(function (err) {
         showMsg(msg, 'error', err.message);
       }).finally(function () { busy(btn, false); });
@@ -3818,7 +3823,12 @@
       api('submitShiftChange', current.id, data).then(function (res) {
         $('chgReason').value = '';
         chgOpt = {};
-        afterSubmit($('sheet-change'), 'Pengajuan pindah shift terkirim (' + res.requestId + '). Menunggu persetujuan.');
+        if (res && res.status === 'APPROVED') {
+          afterSubmit($('sheet-change'), 'Jadwal sudah langsung diubah (' + res.requestId + ').');
+          try { loadSchedule(0); teamCache = {}; } catch (e) {}
+        } else {
+          afterSubmit($('sheet-change'), 'Pengajuan pindah shift terkirim (' + res.requestId + '). Menunggu persetujuan.');
+        }
       }).catch(function (err) {
         showMsg(msg, 'error', err.message);
       }).finally(function () { busy(btn, false); });
@@ -3973,7 +3983,7 @@
     }
 
     // Cuti & sakit (ID REQ-) dibatalkan langsung tanpa approval (sesuai CANCEL_WITHOUT_APPROVAL_KINDS di Code.gs).
-    function cancelDirect(id) { return /^REQ-/i.test(String(id || '')); }
+    function cancelDirect(id) { return /^(REQ|SW|UJ)-/i.test(String(id || '')); }
 
     function shownStatus(status, cancelRequest) {
       const s = String(status).toUpperCase();

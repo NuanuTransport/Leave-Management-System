@@ -2394,7 +2394,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-28.1';
+    const APP_VERSION = '2026-12-28.2';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -3972,7 +3972,8 @@
       }
       // Tombol hilang jika tanggal pengajuan sudah dimulai atau lewat
       if (done && opts.firstDate && String(opts.firstDate) <= todayIso()) {
-        return '';
+        return '<div class="item-actions"><p class="item-note">Tanggal pengajuan ini sudah ' + (String(opts.firstDate) === todayIso() ? 'hari ini' : 'lewat') +
+          ', jadi tidak bisa dibatalkan dari app. Untuk pembatalan, hubungi Admin / SPV.</p></div>';
       }
       if (done) {
         return '<div class="item-actions" data-id="' + esc(id) + '">' +

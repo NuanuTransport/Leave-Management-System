@@ -2293,7 +2293,14 @@
       <div class="row-2">
         <div>
           <label for="ctHours">Jumlah jam</label>
-          <input type="number" id="ctHours" min="0.25" max="24" step="0.25" inputmode="decimal" placeholder="4">
+          <select id="ctHours">
+            <option value="">Pilih</option>
+            <option value="1">1 jam</option>
+            <option value="2">2 jam</option>
+            <option value="3">3 jam</option>
+            <option value="4">4 jam</option>
+            <option value="8">8 jam (1 hari)</option>
+          </select>
         </div>
         <div>
           <label for="ctTiming">Dipakai untuk</label>
@@ -2304,7 +2311,7 @@
           </select>
         </div>
       </div>
-      <div class="field-hint">8 jam atau lebih otomatis dihitung satu hari penuh.</div>
+      <div class="field-hint">Klaim yang boleh: 8, 4, 3, 2 atau 1 jam. Di bawah 8 jam wajib tetap on duty minimal 4 jam (maks klaim 4 jam). 8 jam = tidak bekerja satu hari penuh (CT).</div>
 
       <label for="ctReason">Keterangan</label>
       <textarea id="ctReason" placeholder="Lembur yang diklaim dan jadwal kerja. Contoh: lembur 12/10 4 jam; jadwal 08:00–16:00, masuk 12:00."></textarea>
@@ -2428,7 +2435,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-30.2';
+    const APP_VERSION = '2026-12-30.3';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -3572,11 +3579,18 @@
     });
 
     // ---------- CT ----------
-    $('ctHours').addEventListener('input', function () {
+    function ctSyncTiming() {
       const h = Number($('ctHours').value);
-      if (h >= 8) $('ctTiming').value = 'FULL_DAY';
-      else if ($('ctTiming').value === 'FULL_DAY') $('ctTiming').value = 'LATE_START';
-    });
+      const full = $('ctTiming').querySelector('option[value="FULL_DAY"]');
+      if (h >= 8) { $('ctTiming').value = 'FULL_DAY'; $('ctTiming').disabled = true; if (full) full.disabled = false; }
+      else {
+        $('ctTiming').disabled = false;
+        if (full) full.disabled = true;
+        if ($('ctTiming').value === 'FULL_DAY') $('ctTiming').value = 'LATE_START';
+      }
+    }
+    $('ctHours').addEventListener('change', ctSyncTiming);
+    ctSyncTiming();
 
     let ctBalance = null;
 
@@ -3622,15 +3636,16 @@
           : 'Saldo lembur sudah habis terpakai' + (ctBalance.ctPendingHours ? ' (' + ctBalance.ctPendingHours + ' jam masih menunggu persetujuan)' : '') + '.';
         sub.textContent = 'Belum ada saldo lembur';
         btn.disabled = true;
-        $('ctHours').removeAttribute('max');
       } else {
         box.className = 'ot-state';
         box.textContent = 'Saldo lembur tersedia: ' + avail + ' jam' +
           (ctBalance.ctPendingHours ? ' (' + ctBalance.ctPendingHours + ' jam sedang menunggu persetujuan)' : '') + '.';
         sub.textContent = 'Saldo lembur: ' + avail + ' jam';
         btn.disabled = false;
-        $('ctHours').max = String(Math.min(24, avail));
       }
+      Array.prototype.forEach.call($('ctHours').options, function (o) {
+        if (o.value) o.disabled = Number(o.value) > avail;
+      });
     }
 
     $('ctSubmit').addEventListener('click', function () {
@@ -3640,9 +3655,8 @@
       const timing = $('ctTiming').value;
       const reason = $('ctReason').value.trim();
       if (!date) return showMsg(msg, 'error', 'Isi tanggal pakai CT.');
-      if (!(hours > 0) || hours > 24) return showMsg(msg, 'error', 'Jumlah jam harus lebih dari 0 dan maksimal 24.');
-      if (hours >= 8 && timing !== 'FULL_DAY') return showMsg(msg, 'error', 'CT 8 jam atau lebih harus dipilih Satu hari penuh.');
-      if (hours < 8 && timing === 'FULL_DAY') return showMsg(msg, 'error', 'CT kurang dari 8 jam pilih Masuk siang atau Pulang awal.');
+      if ([1, 2, 3, 4, 8].indexOf(hours) === -1) return showMsg(msg, 'error', 'Pilih jumlah jam: 8, 4, 3, 2 atau 1 jam.');
+      if (hours < 8 && timing === 'FULL_DAY') return showMsg(msg, 'error', 'Klaim di bawah 8 jam pilih Masuk siang atau Pulang awal (tetap on duty minimal 4 jam).');
       if (!reason) return showMsg(msg, 'error', 'Tulis keterangan CT.');
       if (ctBalance && hours > Number(ctBalance.availableHours || 0)) {
         return showMsg(msg, 'error', 'Saldo lembur tidak cukup. Sisa saldo: ' + ctBalance.availableHours + ' jam.');
@@ -3654,6 +3668,7 @@
       api('submitCTRequest', current.id, date, hours, timing, reason).then(function (res) {
         $('ctReason').value = '';
         $('ctHours').value = '';
+        ctSyncTiming();
         afterSubmit($('sheet-ct'), 'Klaim CT terkirim (' + res.requestId + '). Menunggu persetujuan.');
       }).catch(function (err) {
         showMsg(msg, 'error', err.message);

@@ -1778,8 +1778,10 @@
       <div class="msg" id="phMsg"></div>
       <label for="phText">Teks pesan</label>
       <textarea id="phText" rows="16" style="font-family:inherit;font-size:13px"></textarea>
-      <button class="btn btn-primary" type="button" id="phShare">Bagikan ke grup WA</button>
+      <button class="btn btn-primary" type="button" id="phPdfShare" disabled>Membuat PDF…</button>
+      <button class="btn btn-line" type="button" id="phShare" style="width:100%;margin-top:8px">Bagikan teks ke grup WA</button>
       <button class="btn btn-line" type="button" id="phCopy" style="width:100%;margin-top:8px">Salin teks</button>
+      <p class="muted-sm" style="margin-top:8px">PDF: pilih WhatsApp di menu bagikan, lalu pilih grupnya. Jika HP / browser tidak mendukung, PDF akan diunduh dan bisa dikirim manual.</p>
     </section>
 
     <section class="panel" id="panel-eform" hidden>
@@ -2426,7 +2428,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-30.1';
+    const APP_VERSION = '2026-12-30.2';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -5834,7 +5836,7 @@
       }).join('') + '</div>';
     }
     // ---------- Admin: public holiday ke WhatsApp ----------
-    let phInit = false;
+    let phInit = false, phPdf = null, phReq = 0;
     function loadPhwa() {
       if (!admin) { showMsg($('phMsg'), 'error', 'Masuk sebagai Admin untuk membuka menu ini.'); return; }
       if (!phInit) {
@@ -5849,6 +5851,22 @@
           if (!t) return showMsg($('phMsg'), 'error', 'Teks masih kosong.');
           shareToWa(t, $('phShare'));
         });
+        $('phPdfShare').addEventListener('click', function () {
+          if (!phPdf) return;
+          const bin = atob(phPdf.base64), arr = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+          let f = null;
+          try { f = new File([arr], phPdf.name, { type: 'application/pdf' }); } catch (e) {}
+          if (f && navigator.canShare && navigator.canShare({ files: [f] })) {
+            navigator.share({ files: [f], title: phPdf.name.replace(/\.pdf$/, '') }).catch(function (err) {
+              if (err && err.name === 'AbortError') return;
+              saveB64(phPdf.name, phPdf.base64);
+            });
+          } else {
+            saveB64(phPdf.name, phPdf.base64);
+            toast('PDF diunduh. Kirim manual ke grup WhatsApp.');
+          }
+        });
         $('phCopy').addEventListener('click', function () {
           const t = $('phText').value;
           const done = function () { toast('Teks disalin.'); };
@@ -5861,9 +5879,19 @@
     }
     function fetchPh() {
       clearMsg($('phMsg'));
-      $('phShare').textContent = 'Bagikan ke grup WA'; $('phShare').style.background = '';
+      $('phShare').textContent = 'Bagikan teks ke grup WA'; $('phShare').style.background = '';
       $('phText').value = 'Memuat…';
-      adminApi('adminHolidayList', Number($('phYear').value), Number($('phMonth').value))
+      const y = Number($('phYear').value), m = Number($('phMonth').value), req = ++phReq;
+      phPdf = null; $('phPdfShare').disabled = true; $('phPdfShare').textContent = 'Membuat PDF…';
+      adminApi('adminHolidayPdf', y, m).then(function (r) {
+        if (req !== phReq) return;
+        phPdf = r; $('phPdfShare').disabled = false; $('phPdfShare').textContent = '📄 Bagikan PDF ke WA';
+      }).catch(function (err) {
+        if (req !== phReq) return;
+        $('phPdfShare').textContent = 'PDF gagal dibuat';
+        showMsg($('phMsg'), 'error', /tidak diizinkan|not allowed|unknown/i.test(err.message) ? 'Server belum diperbarui (Deploy > New version).' : err.message);
+      });
+      adminApi('adminHolidayList', y, m)
         .then(function (r) { $('phText').value = r.text || ''; })
         .catch(function (err) {
           $('phText').value = '';

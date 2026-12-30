@@ -1601,6 +1601,11 @@
           <span class="menu-text"><strong>Form cuti (PDF)</strong><span>Application for Leave yang disetujui: unduh / kirim email</span></span>
           <span class="action-arrow" aria-hidden="true">›</span>
         </button>
+        <button class="menu-item" type="button" id="phwaOpen" data-goto="phwa" hidden>
+          <span class="menu-ic" aria-hidden="true">🗓️</span>
+          <span class="menu-text"><strong>Public holiday ke WA</strong><span>Bagikan daftar libur per bulan / setahun ke grup WhatsApp</span></span>
+          <span class="action-arrow" aria-hidden="true">›</span>
+        </button>
         <button class="menu-item" type="button" id="eformOpen" data-goto="eform" hidden>
           <span class="menu-ic" aria-hidden="true">🏃</span>
           <span class="menu-text"><strong>Form izin pulang awal</strong><span>Izin pulang awal / terlambat: unduh PDF, kirim ke HR</span></span>
@@ -1750,6 +1755,33 @@
     </section>
 
     <!-- ================= FORM CUTI PDF (ADMIN) ================= -->
+    <section class="panel" id="panel-phwa" hidden>
+      <button class="back-link" type="button" data-goto="more">‹ Lainnya</button>
+      <h2 class="page-title">Public holiday ke WhatsApp</h2>
+      <p class="muted-sm" style="margin:0 0 10px">Pilih periode, cek teksnya (boleh diedit), lalu bagikan ke grup WhatsApp.</p>
+      <div class="row-2">
+        <div>
+          <label for="phYear">Tahun</label>
+          <select id="phYear"></select>
+        </div>
+        <div>
+          <label for="phMonth">Bulan</label>
+          <select id="phMonth">
+            <option value="0">Setahun penuh</option>
+            <option value="1">Januari</option><option value="2">Februari</option><option value="3">Maret</option>
+            <option value="4">April</option><option value="5">Mei</option><option value="6">Juni</option>
+            <option value="7">Juli</option><option value="8">Agustus</option><option value="9">September</option>
+            <option value="10">Oktober</option><option value="11">November</option><option value="12">Desember</option>
+          </select>
+        </div>
+      </div>
+      <div class="msg" id="phMsg"></div>
+      <label for="phText">Teks pesan</label>
+      <textarea id="phText" rows="16" style="font-family:inherit;font-size:13px"></textarea>
+      <button class="btn btn-primary" type="button" id="phShare">Bagikan ke grup WA</button>
+      <button class="btn btn-line" type="button" id="phCopy" style="width:100%;margin-top:8px">Salin teks</button>
+    </section>
+
     <section class="panel" id="panel-eform" hidden>
       <button class="back-link" type="button" data-goto="more">‹ Lainnya</button>
       <h2 class="page-title">Form izin pulang awal (HR)</h2>
@@ -2394,7 +2426,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-28.2';
+    const APP_VERSION = '2026-12-30.1';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -2600,12 +2632,12 @@
       let nav = name === 'dash' ? 'data' : name;
       if ((name === 'approval' || name === 'admin') && $('tab-' + name).hidden) nav = 'more';
       if (name === 'inbox') nav = 'data';
-      if (['ann', 'profile', 'dir', 'docs', 'slip', 'resign', 'offb', 'train', 'lform', 'eform', 'bday'].indexOf(name) !== -1) nav = 'more';
+      if (['ann', 'profile', 'dir', 'docs', 'slip', 'resign', 'offb', 'train', 'lform', 'eform', 'phwa', 'bday'].indexOf(name) !== -1) nav = 'more';
       ['data', 'schedule', 'history', 'more', 'approval', 'admin'].forEach(function (t) {
         $('tab-' + t).setAttribute('aria-selected', String(nav === t));
       });
       document.querySelectorAll('.back-link').forEach(function (bl) { bl.hidden = nav !== 'more'; });
-      ['data', 'schedule', 'history', 'more', 'admin', 'approval', 'inbox', 'ann', 'profile', 'dir', 'docs', 'dash', 'slip', 'resign', 'offb', 'train', 'lform', 'eform', 'bday'].forEach(function (t) {
+      ['data', 'schedule', 'history', 'more', 'admin', 'approval', 'inbox', 'ann', 'profile', 'dir', 'docs', 'dash', 'slip', 'resign', 'offb', 'train', 'lform', 'eform', 'phwa', 'bday'].forEach(function (t) {
         $('panel-' + t).hidden = name !== t;
       });
       if (name === 'slip') showSlip();
@@ -2614,6 +2646,7 @@
       if (name === 'train') loadTraining();
       if (name === 'lform') loadLform();
       if (name === 'eform') loadEform();
+      if (name === 'phwa') loadPhwa();
       if (name === 'bday') loadBday();
       if (name === 'dash') loadDash();
       document.body.classList.toggle('wide', name === 'dash' || (name === 'schedule' && isMgmt()));
@@ -5265,7 +5298,7 @@
       const quick = isHrS
         ? [['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['slip', '💵', 'Slip gaji'], ['docs', '📑', 'Data & kontrak'], ['train', '🎓', 'Pelatihan'], ['offb', '🚪', 'Resign'], ['leave', '📝', 'Input cuti / DP'], ['ann', '📣', 'Pengumuman'], ['dir', '👥', 'Direktori']]
         : isAdm
-        ? [['duty', '🟢', 'On duty'], ['leave', '📝', 'Input cuti / DP'], ['ot', '⏱️', 'Lembur'], ['lform', '📄', 'Form cuti PDF'], ['eform', '🏃', 'Izin pulang awal'], ['bday', '🎂', 'Ulang tahun'], ['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['ann', '📣', 'Pengumuman'], ['docs', '📑', 'Data & kontrak'], ['offb', '🚪', 'Resign']]
+        ? [['duty', '🟢', 'On duty'], ['leave', '📝', 'Input cuti / DP'], ['ot', '⏱️', 'Lembur'], ['lform', '📄', 'Form cuti PDF'], ['eform', '🏃', 'Izin pulang awal'], ['phwa', '🗓️', 'PH ke WA'], ['bday', '🎂', 'Ulang tahun'], ['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['ann', '📣', 'Pengumuman'], ['docs', '📑', 'Data & kontrak'], ['offb', '🚪', 'Resign']]
         : [['approval', '✔️', 'Approval'], ['duty', '🟢', 'On duty'], ['attrep', '📊', 'Rekap absen'], ['hrrep', '📈', 'Laporan HR'], ['ann', '📣', 'Pengumuman'], ['offb', '🚪', 'Resign']];
       side += card('Menu cepat', '<div class="quick-grid">' + quick.map(function (q) {
         return '<button type="button" class="quick" data-dash="' + q[0] + '"><span>' + q[1] + '</span>' + esc(q[2]) + (q[0] === 'approval' && p.count ? '<b class="qb">' + p.count + '</b>' : '') + '</button>';
@@ -5800,6 +5833,44 @@
             (x.sent ? '<p class="muted-sm" style="margin-top:8px">Terakhir: ' + esc(x.sent) + '</p>' : '') + '</div>' : '') + '</div>';
       }).join('') + '</div>';
     }
+    // ---------- Admin: public holiday ke WhatsApp ----------
+    let phInit = false;
+    function loadPhwa() {
+      if (!admin) { showMsg($('phMsg'), 'error', 'Masuk sebagai Admin untuk membuka menu ini.'); return; }
+      if (!phInit) {
+        const now = new Date(), y = now.getFullYear();
+        const next = now.getMonth() === 11 ? y + 1 : y;
+        $('phYear').innerHTML = [y - 1, y, y + 1].map(function (v) { return '<option value="' + v + '"' + (v === next ? ' selected' : '') + '>' + v + '</option>'; }).join('');
+        $('phMonth').value = now.getMonth() === 11 ? '1' : String(now.getMonth() + 2 > 12 ? 1 : now.getMonth() + 1);
+        $('phYear').addEventListener('change', fetchPh);
+        $('phMonth').addEventListener('change', fetchPh);
+        $('phShare').addEventListener('click', function () {
+          const t = $('phText').value.trim();
+          if (!t) return showMsg($('phMsg'), 'error', 'Teks masih kosong.');
+          shareToWa(t, $('phShare'));
+        });
+        $('phCopy').addEventListener('click', function () {
+          const t = $('phText').value;
+          const done = function () { toast('Teks disalin.'); };
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done).catch(function () { $('phText').select(); document.execCommand('copy'); done(); });
+          else { $('phText').select(); document.execCommand('copy'); done(); }
+        });
+        phInit = true;
+      }
+      fetchPh();
+    }
+    function fetchPh() {
+      clearMsg($('phMsg'));
+      $('phShare').textContent = 'Bagikan ke grup WA'; $('phShare').style.background = '';
+      $('phText').value = 'Memuat…';
+      adminApi('adminHolidayList', Number($('phYear').value), Number($('phMonth').value))
+        .then(function (r) { $('phText').value = r.text || ''; })
+        .catch(function (err) {
+          $('phText').value = '';
+          showMsg($('phMsg'), 'error', /tidak diizinkan|not allowed|unknown/i.test(err.message) ? 'Server belum diperbarui (Deploy > New version).' : err.message);
+        });
+    }
+
     // ---------- Admin: form izin pulang awal (HR) ----------
     let efData = null, efMode = 'new', efOpenId = '';
     function loadEform() {
@@ -5990,6 +6061,7 @@
       $('slipOpen').hidden = !current;
       $('lformOpen').hidden = !(adm && admin && !admin.reportOnly && !admin.hr);
       $('eformOpen').hidden = !(adm && admin && !admin.reportOnly && !admin.hr);
+      $('phwaOpen').hidden = !(adm && admin);
       $('bdayOpen').hidden = !(admin && !admin.reportOnly);
       $('resignOpen').hidden = !current || isMgmt();
       $('offbOpen').hidden = !(mgr || adm || hr);

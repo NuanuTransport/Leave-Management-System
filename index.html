@@ -1450,7 +1450,7 @@
           </button>
           <button class="action" type="button" data-open="swap">
             <span class="action-icon" aria-hidden="true">🔁</span>
-            <span class="action-text"><strong>Tukar shift</strong><span>Dengan rekan di posisi yang sama</span></span>
+            <span class="action-text"><strong>Tukar shift</strong><span>Dengan rekan di posisi yang sama (termasuk DW)</span></span>
             <span class="action-arrow" aria-hidden="true">›</span>
           </button>
           <button class="action" type="button" data-open="change">
@@ -2389,7 +2389,7 @@
                aria-controls="swapSuggestions">
         <div class="suggestions" id="swapSuggestions" role="listbox" hidden></div>
       </div>
-      <div class="field-hint" id="swapHint">Hanya rekan dengan posisi yang sama.</div>
+      <div class="field-hint" id="swapHint">Hanya rekan dengan posisi yang sama (termasuk DW).</div>
 
       <div class="row-2">
         <div>
@@ -2481,7 +2481,7 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2026-12-30.8';
+    const APP_VERSION = '2027-01-01.2';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -3187,9 +3187,7 @@
       },
       swap: function () {
         clearMsg($('swapMsg'));
-        $('swapHint').textContent = current.position
-          ? 'Hanya rekan dengan posisi ' + current.position + '.'
-          : 'Hanya rekan dengan posisi yang sama.';
+        swapUrgentHint();
         renderSwapPending();
       }
     };
@@ -3787,13 +3785,34 @@
     attachPicker($('swapPartner'), $('swapSuggestions'),
       function () {
         if (!current) return [];
-        const pos = String(current.position || '').trim().toLowerCase();
+        // (DW) diabaikan: Shuttle Driver <-> Shuttle Driver (DW), Admin <-> Admin (DW), dst.
+        const base = function (p) { return String(p || '').toLowerCase().replace(/\(\s*dw\s*\)/g, ' ').replace(/\bdw\b/g, ' ').replace(/\s+/g, ' ').trim(); };
+        // Shuttle Driver <-> Leader Driver juga muncul (hanya jika mendesak, alasan wajib).
+        const pos = base(current.position);
+        const alt = pos === 'shuttle driver' ? 'leader driver' : pos === 'leader driver' ? 'shuttle driver' : '';
         return employees.filter(function (e) {
-          return e.id !== current.id && String(e.position || '').trim().toLowerCase() === pos;
+          const p = base(e.position);
+          return e.id !== current.id && (p === pos || (alt && p === alt));
         });
       },
-      function (emp) { swapPartner = emp; $('swapPartner').value = emp.name + ' (' + emp.id + ')'; });
-    $('swapPartner').addEventListener('input', function () { swapPartner = null; });
+      function (emp) {
+        swapPartner = emp; $('swapPartner').value = emp.name + ' (' + emp.id + ')';
+        swapUrgentHint();
+      });
+    function swapBase(p) { return String(p || '').toLowerCase().replace(/\(\s*dw\s*\)/g, ' ').replace(/\bdw\b/g, ' ').replace(/\s+/g, ' ').trim(); }
+    function swapIsUrgent() {
+      return !!(swapPartner && current && swapBase(swapPartner.position) !== swapBase(current.position));
+    }
+    function swapUrgentHint() {
+      if (swapIsUrgent()) {
+        $('swapHint').innerHTML = '<b>Tukar dengan ' + esc(swapPartner.position) + ' hanya untuk keperluan mendesak.</b> Tulis alasan mendesak di keterangan.';
+        $('swapNote').placeholder = 'Alasan mendesak (wajib), contoh: keluarga sakit, tidak bisa masuk shift pagi';
+      } else {
+        $('swapHint').textContent = 'Hanya rekan dengan posisi yang sama (termasuk DW). Shuttle Driver dan Leader Driver boleh saling tukar jika mendesak.';
+        $('swapNote').placeholder = 'Contoh: saya ambil shift pagi, rekan ambil shift malam';
+      }
+    }
+    $('swapPartner').addEventListener('input', function () { swapPartner = null; swapUrgentHint(); });
 
     function renderSwapPending() {
       const list = pendingSwapsForMe();
@@ -3861,6 +3880,7 @@
       if (!swapPartner) return showMsg(msg, 'error', 'Pilih rekan dari daftar.');
       if (!d1 || !d2) return showMsg(msg, 'error', 'Isi kedua tanggal shift.');
       if (!note) return showMsg(msg, 'error', 'Tulis keterangan tukar shift.');
+      if (swapIsUrgent() && note.length < 10) return showMsg(msg, 'error', 'Tukar dengan ' + swapPartner.position + ' hanya untuk keperluan mendesak. Tulis alasannya.');
 
       const btn = $('swapSubmit');
       busy(btn, true);

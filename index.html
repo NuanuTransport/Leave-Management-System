@@ -2481,7 +2481,8 @@
 
   <script>
     // Versi tampilan. Dinaikkan setiap ada update index.html -> HP staff otomatis memuat versi baru.
-    const APP_VERSION = '2027-01-01.2';
+    const APP_VERSION = '2027-01-01.4';
+    const APP_URL_FOR_WA = 'https://nuanutransport.github.io/Leave-Management-System/';
     const HR_ROLE_ENABLED = false;   // peran HR terpisah DITUNDA (ubah ke true bersama CONFIG.HR_ROLE_ENABLED di Code.gs)
     // ==================================================
     // GANTI DENGAN URL /exec DARI DEPLOYMENT APPS SCRIPT
@@ -3250,6 +3251,42 @@
       $('waConfirmSend').focus();
     }
 
+    // Dialog kirim konfirmasi tukar shift ke WhatsApp: ke rekan langsung (jika nomor ada) atau ke grup.
+    function waSwapOpen(title, sub, text, phone, personLabel) {
+      let box = $('waSwap');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'waSwap';
+        box.setAttribute('role', 'dialog');
+        box.setAttribute('aria-modal', 'true');
+        box.setAttribute('style', 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px;padding-bottom:calc(env(safe-area-inset-bottom) + 16px)');
+        box.innerHTML = '<div style="background:#fff;border-radius:16px;width:100%;max-width:480px;padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.2)">' +
+          '<h3 id="waSwapTitle" style="margin:0;font-size:17px"></h3>' +
+          '<p id="waSwapSub" style="margin:0;font-size:13px;color:#4B6B62"></p>' +
+          '<textarea id="waSwapText" rows="8" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;background:#F3F7F5;border:1px solid #D5E3DD;border-radius:10px;padding:10px;resize:vertical"></textarea>' +
+          '<button type="button" id="waSwapPerson" style="min-height:50px;border:0;border-radius:12px;background:#1E5246;color:#fff;font-size:16px;font-weight:600"></button>' +
+          '<button type="button" id="waSwapGroup" style="min-height:46px;border:1px solid #1E5246;border-radius:12px;background:transparent;color:#1E5246;font-size:15px;font-weight:600">Kirim ke grup WhatsApp</button>' +
+          '<button type="button" id="waSwapClose" style="min-height:40px;border:0;background:transparent;color:#4B6B62;font-size:14px">Nanti saja</button></div>';
+        document.body.appendChild(box);
+        const hide = function () { box.hidden = true; box.style.display = 'none'; };
+        $('waSwapPerson').addEventListener('click', function () {
+          const ph = box.dataset.phone || '';
+          window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent($('waSwapText').value.trim()), '_blank');
+        });
+        $('waSwapGroup').addEventListener('click', function () {
+          window.open('https://wa.me/?text=' + encodeURIComponent($('waSwapText').value.trim()), '_blank');
+        });
+        $('waSwapClose').addEventListener('click', hide);
+      }
+      $('waSwapTitle').textContent = title;
+      $('waSwapSub').textContent = sub;
+      $('waSwapText').value = text;
+      box.dataset.phone = phone || '';
+      $('waSwapPerson').textContent = phone ? 'Kirim ke WhatsApp ' + personLabel : 'Pilih kontak ' + personLabel + ' di WhatsApp';
+      box.hidden = false; box.style.display = 'flex';
+      $('waSwapPerson').focus();
+    }
+
     function afterSubmit(dlg, text) {
       closeSheet(dlg);
       toast(text);
@@ -3859,6 +3896,15 @@
       const msg = $('swapMsg');
       busy(b, true, 'Menukar jadwal…');
       api('confirmShiftSwap', current.id, b.dataset.confirmSwap).then(function (res) {
+        if (res && res.requesterName) {
+          const lines = ['✅ TUKAR SHIFT DISETUJUI', 'Pengaju: ' + res.requesterName, 'Rekan: ' + current.name,
+            (res.date1Text ? 'Tanggal: ' + res.date1Text + (res.date2Text && res.date2Text !== res.date1Text ? ' ↔ ' + res.date2Text : '') : '')]
+            .filter(String)
+            .concat(res.shiftLines && res.shiftLines.length ? ['', 'Detail shift (sebelum → sesudah):'].concat(res.shiftLines) : [])
+            .concat(['', 'ID: ' + res.requestId, 'Jadwal sudah tertukar otomatis di schedule.']);
+          waSwapOpen('Kabari lewat WhatsApp', 'Tukar shift sudah disetujui. Kabari ' + res.requesterName + ' atau grup.',
+            lines.join('\n'), res.requesterWa || '', res.requesterName.split(' ').slice(0, 2).join(' '));
+        }
         return loadFeatureData().then(function () {
           renderSwapPending();
           showMsg(msg, 'success', res.message || 'Jadwal sudah ditukar.');
@@ -3895,6 +3941,14 @@
           try { loadSchedule(0); teamCache = {}; } catch (e) {}
         } else {
           afterSubmit($('sheet-swap'), 'Permintaan tukar shift terkirim ke ' + partnerName + '. Menunggu konfirmasi rekan.');
+          const lines = ['🔄 PERMINTAAN TUKAR SHIFT', 'Dari: ' + current.name + (current.position ? ' (' + current.position + ')' : ''),
+            'Kepada: ' + partnerName, 'Tanggal saya: ' + fmtDate(d1), 'Tanggal rekan: ' + fmtDate(d2)]
+            .concat(res.shiftLines && res.shiftLines.length ? ['', 'Detail shift (sebelum → sesudah):'].concat(res.shiftLines) : [])
+            .concat(['', 'Keterangan: ' + note, 'ID: ' + res.requestId, '',
+            'Mohon buka app Leave Management > Tukar shift untuk menyetujui. Setelah disetujui, jadwal langsung tertukar.',
+            APP_URL_FOR_WA]);
+          waSwapOpen('Kirim konfirmasi tukar shift', 'Minta ' + partnerName + ' menyetujui lewat app. Pesan bisa diedit.',
+            lines.join('\n'), res.partnerWa || '', partnerName.split(' ').slice(0, 2).join(' '));
         }
       }).catch(function (err) {
         showMsg(msg, 'error', err.message);
